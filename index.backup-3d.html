@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Estação Hidráulica ESP32 - Blueprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: #060b14;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #e2e8f0;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+
+    .blueprint-card {
+      background: rgba(11, 19, 34, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 20px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(14, 165, 233, 0.04);
+    }
+
+
+    .btn-exec {
+      background: linear-gradient(180deg, #0f1d35 0%, #091222 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      border-radius: 14px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 64px;
+    }
+
+
+    .btn-exec:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+    }
+
+
+    .btn-exec:active,
+    .btn-exec.ativo {
+      background: #38bdf8;
+      color: #040914;
+      border-color: #7dd3fc;
+      transform: scale(0.96);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+    }
+
+
+    .btn-emerald {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+
+    .btn-emerald:hover {
+      border-color: #0891b2;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+    }
+
+
+    .btn-emerald:active,
+    .btn-emerald.ativo {
+      background: #0891b2;
+      color: #02120c;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.6);
+    }
+
+
+    .syringe-track {
+      height: 10px;
+      background: #070d19;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    :root {
+      color-scheme: light;
+      --page: #f3fbff;
+      --surface: #ffffff;
+      --surface-soft: #e8f7ff;
+      --ink: #102a43;
+      --muted: #56738b;
+      --line: #b7e5f7;
+      --accent: #0891b2;
+      --accent-strong: #0369a1;
+      --canvas: #eaf8ff;
+      --grid: rgba(8, 145, 178, .09);
+    }
+
+    body {
+      color-scheme: light;
+      color: var(--ink);
+      background-color: var(--page);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 30px 30px;
+      padding: 24px;
+    }
+
+    html, body { background-color: var(--page) !important; }
+
+    header, main { width: min(1280px, 100%); }
+
+    header.blueprint-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(3, 105, 161, .08);
+    }
+
+    .blueprint-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(3, 105, 161, .08);
+      color: var(--ink);
+    }
+
+    main { align-items: start; gap: 22px; }
+    main > section:first-child { min-height: 100%; }
+    main > section:first-child > .relative { background: var(--canvas); border-color: var(--line); }
+    #cena3d { height: 440px; touch-action: none; }
+    #cena3d canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #cena3d canvas:active { cursor: grabbing; }
+    .cena3d-dica, .cena3d-legenda {
+      position: absolute; z-index: 1; pointer-events: none;
+      font-size: 11px; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 6px 10px;
+    }
+    .cena3d-dica { left: 12px; top: 12px; }
+    .cena3d-legenda { left: 12px; bottom: 12px; }
+    .cena3d-btn {
+      position: absolute; z-index: 1; right: 12px; top: 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      color: var(--accent-strong); background: var(--surface);
+      border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px;
+    }
+    .cena3d-btn:hover { border-color: var(--accent); }
+    .cena3d-erro {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; font-size: 14px; color: var(--muted);
+    }
+    main > section:last-child { gap: 14px; }
+    main > section:last-child > .blueprint-card:first-child { padding: 22px; }
+    main > section:last-child > .blueprint-card:last-child { padding: 0 4px; border: 0; box-shadow: none; background: transparent; }
+    main > section:last-child > .blueprint-card:last-child #log-box { background: var(--surface); border-color: var(--line); color: var(--muted); height: 78px; }
+    main > section:last-child .space-y-4 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    main > section:last-child .space-y-4 > div { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0 0; }
+    main > section:first-child > .grid > div { background: var(--surface-soft); border-color: var(--line); }
+
+    .btn-exec, .btn-emerald {
+      background: var(--surface-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    .btn-exec:hover, .btn-emerald:hover { background: #d5f3ff; color: #075985; border-color: var(--accent); box-shadow: 0 5px 16px rgba(8, 145, 178, .15); }
+    .btn-exec:active, .btn-exec.ativo, .btn-emerald:active, .btn-emerald.ativo { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .syringe-track { background: #d9f2fc; border-color: var(--line); }
+    input#esp-ip { color: var(--accent-strong); }
+    #status-banner { background: var(--surface-soft); color: var(--muted); border-color: var(--line); }
+    [class~="text-white"] { color: var(--ink) !important; }
+    [class~="text-slate-400"], [class~="text-slate-300"] { color: var(--muted) !important; }
+    [class~="text-sky-400"], [class~="text-sky-300"], [class~="text-sky-200"],
+    [class~="text-emerald-400"], [class~="text-teal-300"] { color: var(--accent-strong) !important; }
+    [class~="bg-[#070d19]"], [class~="bg-[#070d19]/90"], [class~="bg-[#050a12]"] { background: var(--surface-soft) !important; }
+    [class~="border-sky-500/25"], [class~="border-sky-500/20"], [class~="border-sky-500/15"],
+    [class~="border-sky-400/40"], [class~="border-emerald-500/25"], [class~="border-teal-500/25"] { border-color: var(--line) !important; }
+    [class~="bg-emerald-400"], [class~="bg-teal-300"] { background-color: var(--accent) !important; }
+    .theme-toggle { border: 1px solid var(--line); color: var(--accent-strong); background: var(--surface-soft); border-radius: 10px; padding: 9px 12px; font-weight: 700; cursor: pointer; }
+
+    body.theme-dark {
+      color-scheme: dark;
+      --page: #090a0d; --surface: #111318; --surface-soft: #191b21;
+      --ink: #f1f5f9; --muted: #a1a1aa; --line: #3f2025;
+      --accent: #ef4444; --accent-strong: #f87171; --canvas: #101115;
+      --grid: rgba(239, 68, 68, .08);
+    }
+    body.theme-dark header.blueprint-card { box-shadow: 0 8px 28px rgba(0,0,0,.3); }
+    body.theme-dark .blueprint-card { box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+    body.theme-dark .btn-exec, body.theme-dark .btn-emerald { background: #17191f; color: #fca5a5; border-color: #5b262d; }
+    body.theme-dark .btn-exec:hover, body.theme-dark .btn-emerald:hover { background: #27171a; color: #fecaca; border-color: #ef4444; }
+    body.theme-dark .btn-exec:active, body.theme-dark .btn-exec.ativo, body.theme-dark .btn-emerald:active, body.theme-dark .btn-emerald.ativo { background: #dc2626; color: white; border-color: #f87171; }
+    body.theme-dark .syringe-track { background: #0b0c0f; border-color: #5b262d; }
+    body.theme-dark #status-banner { background: #191b21; border-color: #3f2025; color: #d4d4d8; }
+    body.theme-dark [class~="text-white"] { color: var(--ink) !important; }
+    body.theme-dark [class~="bg-emerald-400"], body.theme-dark [class~="bg-teal-300"] { background-color: var(--accent) !important; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      header.blueprint-card { padding: 16px; margin-bottom: 14px; }
+      main > section:first-child, main > section:last-child > .blueprint-card:first-child { padding: 16px; }
+      main > section:last-child .space-y-4 > div { padding-top: 12px; }
+      #cena3d { height: 320px; }
+      .cena3d-dica { display: none; }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center">
+
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="w-full max-w-6xl blueprint-card px-5 py-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M7 20V8l9-4v4m0 0l4 5m-4-5l-3 5" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">HYDRO-CRANE <span class="text-sky-400">ESP32</span></h1>
+          <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">6V DC</span>
+        </div>
+        <p class="text-xs text-slate-400">Controle Motorizado &bull; 2 Braços Hidráulicos</p>
+      </div>
+    </div>
+
+
+    <!-- Controles de Conexão IP e Reset -->
+    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="flex items-center gap-2 bg-[#070d19] border border-sky-500/25 rounded-xl px-3 py-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-400">IP:</span>
+        <input id="esp-ip" type="text" value="192.168.4.1" class="mono bg-transparent text-sky-300 font-semibold w-28 focus:outline-none select-text" />
+      </div>
+
+
+      <button onclick="alternarWifi()" id="btn-wifi" class="bg-[#070d19] hover:border-sky-400 border border-sky-500/25 rounded-xl px-3 py-2 text-sky-300 font-semibold cursor-pointer transition">
+        Wi-Fi: Ativo
+      </button>
+
+
+      <button onclick="centralizarTudo()" class="bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 rounded-xl px-3.5 py-2 text-sky-200 font-semibold cursor-pointer transition">
+        Centralizar
+      </button>
+      <button id="theme-toggle" class="theme-toggle" onclick="alternarTema()" aria-label="Ativar tema escuro">Tema escuro</button>
+    </div>
+  </header>
+
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+
+    <!-- COLUNA ESQUERDA: VISUALIZADOR BLUEPRINT DO GUINDASTE -->
+    <section class="lg:col-span-7 blueprint-card p-4 sm:p-5 flex flex-col justify-between">
+      <div class="flex items-center justify-between mb-3">
+        <span class="mono text-xs uppercase tracking-widest text-sky-400 font-semibold">Modelo 3D &bull; Garra de Papelão</span>
+        <span id="status-banner" class="mono text-xs px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+          SISTEMA EM REPOUSO
+        </span>
+      </div>
+
+
+      <!-- MODELO 3D INTERATIVO DA GARRA (Three.js) -->
+      <div id="cena3d" class="relative w-full bg-[#050a12] rounded-2xl border border-sky-500/20 overflow-hidden">
+        <div class="cena3d-dica mono">Arraste para girar &bull; Roda do mouse ou pinça: zoom</div>
+        <button id="btn-vista" type="button" class="cena3d-btn">Resetar vista</button>
+        <div class="cena3d-legenda mono">Base giratória e garra: seringas manuais</div>
+        <div id="cena3d-erro" class="cena3d-erro" hidden>Não foi possível carregar o modelo 3D. Verifique a conexão com a internet e recarregue a página.</div>
+      </div>
+
+
+      <!-- MEDIDORES DE FLUIDO DAS 2 SERINGAS MOTORIZADAS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+        <div class="bg-[#070d19] border border-emerald-500/25 rounded-xl p-3">
+          <div class="flex justify-between text-xs font-bold text-emerald-400 mb-1.5">
+            <span>SERINGA 1 &bull; BRAÇO AUXILIAR</span>
+            <span id="val-s1" class="mono">50%</span>
+          </div>
+          <div class="syringe-track">
+            <div id="bar-s1" class="h-full bg-emerald-400 transition-all duration-75" style="width: 50%"></div>
+          </div>
+        </div>
+
+
+        <div class="bg-[#070d19] border border-teal-500/25 rounded-xl p-3">
+          <div class="flex justify-between text-xs font-bold text-teal-300 mb-1.5">
+            <span>SERINGA 2 &bull; BRAÇO COM GARRA</span>
+            <span id="val-s2" class="mono">50%</span>
+          </div>
+          <div class="syringe-track">
+            <div id="bar-s2" class="h-full bg-teal-300 transition-all duration-75" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- COLUNA DIREITA: PAINEL DE COMANDO DOS 2 BRAÇOS -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+      <div class="blueprint-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Controle dos Braços</h2>
+            <p class="text-xs text-slate-400">2 Seringas Motorizadas (Ponte H L298N)</p>
+          </div>
+        </div>
+
+
+        <div class="space-y-4">
+          <!-- MOTOR A: BRAÇO AUXILIAR -->
+          <div class="bg-[#070d19]/90 border border-emerald-500/25 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3 px-1">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">1. Braço Auxiliar</span>
+              <span class="mono text-[11px] text-slate-400">L298N &bull; Motor A</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-aux_subir" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('aux_subir')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('aux_subir', event)" ontouchend="parar(event)">
+                <span class="text-lg">▲</span>
+                <span class="text-xs">SUBIR</span>
+              </button>
+              <button id="btn-aux_descer" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('aux_descer')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('aux_descer', event)" ontouchend="parar(event)">
+                <span class="text-lg">▼</span>
+                <span class="text-xs">DESCER</span>
+              </button>
+            </div>
+          </div>
+
+
+          <!-- MOTOR B: BRAÇO COM GARRA -->
+          <div class="bg-[#070d19]/90 border border-teal-500/25 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3 px-1">
+              <span class="text-xs font-bold text-teal-300 uppercase tracking-wider">2. Braço com a Garra</span>
+              <span class="mono text-[11px] text-slate-400">L298N &bull; Motor B</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-braco_subir" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('braco_subir')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('braco_subir', event)" ontouchend="parar(event)">
+                <span class="text-lg">▲</span>
+                <span class="text-xs">SUBIR</span>
+              </button>
+              <button id="btn-braco_descer" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('braco_descer')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('braco_descer', event)" ontouchend="parar(event)">
+                <span class="text-lg">▼</span>
+                <span class="text-xs">DESCER</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- MONITOR DE COMANDOS HTTP -->
+      <div class="blueprint-card p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <span class="mono text-xs font-semibold text-sky-400">TERMINAL HTTP (ESP32)</span>
+          <button onclick="document.getElementById('log-box').innerHTML=''" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">
+            Limpar
+          </button>
+        </div>
+        <div id="log-box" class="mono text-xs bg-[#050a12] border border-sky-500/15 rounded-xl p-3 h-32 overflow-y-auto space-y-1 text-slate-300 select-text">
+          <div class="text-sky-400">&gt; Pronto: 2 braços motorizados (192.168.4.1)</div>
+        </div>
+      </div>
+    </section>
+
+
+  </main>
+
+
+  <script>
+    const sim = {
+      aux: 50,       // Seringa 1: 0% a 100% (Braço Auxiliar)
+      braco: 50,     // Seringa 2: 0% a 100% (Braço com a Garra)
+      ativo: null,
+      wifi: true
+    };
+    window.hydroSim = sim; // lido pela cena 3D (script type="module" abaixo)
+
+
+    function logMsg(texto, cor = '#94a3b8') {
+      const box = document.getElementById('log-box');
+      if (!box) return;
+      const linha = document.createElement('div');
+      linha.style.color = cor;
+      linha.textContent = `> ${texto}`;
+      box.appendChild(linha);
+      box.scrollTop = box.scrollHeight;
+    }
+
+
+    function alternarWifi() {
+      sim.wifi = !sim.wifi;
+      const btn = document.getElementById('btn-wifi');
+      if (btn) btn.textContent = sim.wifi ? 'Wi-Fi: Ativo' : 'Wi-Fi: Simulador';
+      logMsg(sim.wifi ? 'Envio HTTP para ESP32 ativado.' : 'Modo offline (apenas simulação).', '#38bdf8');
+    }
+
+    function alternarTema() {
+      const escuro = document.body.classList.toggle('theme-dark');
+      const botao = document.getElementById('theme-toggle');
+      botao.textContent = escuro ? 'Tema claro' : 'Tema escuro';
+      botao.setAttribute('aria-label', escuro ? 'Ativar tema claro' : 'Ativar tema escuro');
+      localStorage.setItem('hydro-theme', escuro ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('hydro-theme') === 'dark') {
+      document.body.classList.add('theme-dark');
+      document.getElementById('theme-toggle').textContent = 'Tema claro';
+      document.getElementById('theme-toggle').setAttribute('aria-label', 'Ativar tema claro');
+    }
+
+
+    function enviarESP32(rota) {
+      if (!sim.wifi) return;
+      const ipInput = document.getElementById('esp-ip');
+      const ip = (ipInput && ipInput.value ? ipInput.value.trim() : '') || '192.168.4.1';
+      fetch(`http://${ip}/${rota}`, { mode: 'no-cors' }).catch(() => {});
+    }
+
+
+    function iniciar(cmd, event) {
+      if (event) event.preventDefault();
+      if (sim.ativo === cmd) return;
+      sim.ativo = cmd;
+
+
+      document.querySelectorAll('.btn-exec').forEach(b => b.classList.remove('ativo'));
+      const btn = document.getElementById(`btn-${cmd}`);
+      if (btn) btn.classList.add('ativo');
+
+
+      const banner = document.getElementById('status-banner');
+      if (banner) {
+        banner.textContent = `ATIVO: ${cmd.toUpperCase()}`;
+        banner.style.color = '#22d3ee';
+      }
+
+
+      logMsg(`GET /${cmd}`, '#22d3ee');
+      enviarESP32(cmd);
+    }
+
+
+    function parar(event) {
+      if (event) event.preventDefault();
+      if (!sim.ativo) return;
+      sim.ativo = null;
+
+
+      document.querySelectorAll('.btn-exec').forEach(b => b.classList.remove('ativo'));
+
+
+      const banner = document.getElementById('status-banner');
+      if (banner) {
+        banner.textContent = 'SISTEMA EM REPOUSO';
+        banner.style.color = '#cbd5e1';
+      }
+
+
+      logMsg('GET /parar', '#94a3b8');
+      enviarESP32('parar');
+    }
+
+
+    function centralizarTudo() {
+      sim.ativo = null;
+      sim.aux = 50;
+      sim.braco = 50;
+      atualizarCena();
+      logMsg('Braços centralizados (50%).', '#38bdf8');
+    }
+
+
+    function atualizarCena() {
+      document.getElementById('val-s1').textContent = `${Math.round(sim.aux)}%`;
+      document.getElementById('bar-s1').style.width = `${sim.aux}%`;
+
+
+      document.getElementById('val-s2').textContent = `${Math.round(sim.braco)}%`;
+      document.getElementById('bar-s2').style.width = `${sim.braco}%`;
+
+
+      // O modelo 3D lê sim.aux e sim.braco a cada quadro (ver script type="module").
+    }
+
+
+    function loop() {
+      switch (sim.ativo) {
+        case 'aux_subir': sim.aux = Math.min(100, sim.aux + 0.9); break;
+        case 'aux_descer': sim.aux = Math.max(0, sim.aux - 0.9); break;
+        case 'braco_subir': sim.braco = Math.min(100, sim.braco + 0.9); break;
+        case 'braco_descer': sim.braco = Math.max(0, sim.braco - 0.9); break;
+      }
+      atualizarCena();
+      requestAnimationFrame(loop);
+    }
+
+
+    window.onload = function () {
+      atualizarCena();
+      loop();
+      setTimeout(() => {
+        if (!window.cena3dPronta) document.getElementById('cena3d-erro').hidden = false;
+      }, 8000);
+    };
+  </script>
+
+  <!-- CENA 3D: garra hidráulica de papelão (Three.js) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const host = document.getElementById('cena3d');
+    const sim = window.hydroSim;
+    const deg = THREE.MathUtils.degToRad;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch (e) {
+      document.getElementById('cena3d-erro').hidden = false;
+      throw e;
+    }
+    window.cena3dPronta = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute('aria-label',
+      'Modelo 3D da garra hidráulica de papelão. Arraste para girar e use a roda do mouse para aproximar.');
+    host.appendChild(renderer.domElement);
+
+    // ---------- Cena, câmera e controles ----------
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
+    const CAM_INICIAL = new THREE.Vector3(50, 34, 66);
+    const ALVO = new THREE.Vector3(8, 15, 4);
+    camera.position.copy(CAM_INICIAL);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(ALVO);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 18;
+    controls.maxDistance = 95;
+    controls.maxPolarAngle = deg(88);
+
+    document.getElementById('btn-vista').addEventListener('click', () => {
+      camera.position.copy(CAM_INICIAL);
+      controls.target.copy(ALVO);
+    });
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.5));
+    const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+    sol.position.set(18, 36, 24);
+    sol.castShadow = true;
+    sol.shadow.mapSize.set(2048, 2048);
+    Object.assign(sol.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 110 });
+    sol.shadow.bias = -0.0005;
+    scene.add(sol);
+
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.ShadowMaterial({ opacity: 0.2 }));
+    chao.rotation.x = -Math.PI / 2;
+    chao.receiveShadow = true;
+    scene.add(chao);
+
+    const grade = new THREE.GridHelper(90, 45);
+    grade.material.vertexColors = false;
+    grade.material.transparent = true;
+    grade.material.opacity = 0.35;
+    scene.add(grade);
+
+    function aplicarTema() {
+      const css = getComputedStyle(document.body);
+      scene.background = new THREE.Color(css.getPropertyValue('--canvas').trim() || '#eaf8ff');
+      grade.material.color.set(css.getPropertyValue('--accent').trim() || '#0891b2');
+      grade.material.needsUpdate = true;
+    }
+    aplicarTema();
+    new MutationObserver(aplicarTema).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+    // ---------- Materiais ----------
+    const papelao = new THREE.MeshStandardMaterial({ color: 0xc99d6b, roughness: 0.95 });
+    const papelaoEsc = new THREE.MeshStandardMaterial({ color: 0xb3865a, roughness: 0.95 });
+    const contorno = new THREE.LineBasicMaterial({ color: 0x6b4a2b, transparent: true, opacity: 0.55 });
+    const latao = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.8, roughness: 0.35 });
+    const vidro = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false });
+    const fluido = new THREE.MeshStandardMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.8, emissive: 0x0e7490, emissiveIntensity: 0.3 });
+    const borracha = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6 });
+    const plastico = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+    const mangueiraMat = new THREE.MeshPhysicalMaterial({ color: 0x9be7f5, transparent: true, opacity: 0.6, roughness: 0.2, depthWrite: false });
+    const motorMat = () => new THREE.MeshStandardMaterial({ color: 0xf5c518, roughness: 0.5, emissive: 0x22d3ee, emissiveIntensity: 0 });
+
+    // ---------- Peças de papelão ----------
+    function solido(geo, mat = papelao) {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = m.receiveShadow = true;
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), contorno));
+      return m;
+    }
+
+    // Placa com pontas arredondadas, de 0 até "comp" no eixo X local.
+    function placa(comp, larg, esp = 0.45, mat = papelao) {
+      const r = larg / 2, s = new THREE.Shape();
+      s.moveTo(0, -r);
+      s.lineTo(comp, -r);
+      s.absarc(comp, 0, r, -Math.PI / 2, Math.PI / 2, false);
+      s.lineTo(0, r);
+      s.absarc(0, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+      const g = new THREE.ExtrudeGeometry(s, { depth: esp, bevelEnabled: false, curveSegments: 20 });
+      g.translate(0, 0, -esp / 2);
+      return solido(g, mat);
+    }
+
+    // Cria duas cópias espelhadas em ±z.
+    function par(grupo, criar, z) {
+      for (const lado of [-1, 1]) {
+        const o = criar();
+        o.position.z = lado * z;
+        grupo.add(o);
+      }
+    }
+
+    // Eixo de latão atravessando a articulação, com as cabeças dos parafusos.
+    function eixo(grupo, metade, x = 0, y = 0) {
+      const e = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, metade * 2, 12), latao);
+      e.rotation.x = Math.PI / 2;
+      e.position.set(x, y, 0);
+      grupo.add(e);
+      for (const lado of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.25, 16), latao);
+        p.rotation.x = Math.PI / 2;
+        p.position.set(x, y, lado * metade);
+        p.castShadow = true;
+        grupo.add(p);
+      }
+    }
+
+    // Mandíbula serrilhada. lado = -1 (esquerda) ou 1 (direita).
+    function mandibula(lado) {
+      const pts = [[0.6, 0.5], [-0.8, 0.4], [-2.0, -2.6], [-1.5, -5.3], [-0.2, -6.1]];
+      const dentes = 6;
+      for (let i = 0; i <= dentes * 2; i++) {
+        const t = i / (dentes * 2);
+        const y = -5.7 + t * 4.6;
+        const x = -0.35 + t * 0.6 + (i % 2 ? 0.5 : 0);
+        pts.push([x, y]);
+      }
+      pts.push([0.9, -0.4]);
+      const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(-x * lado, y)));
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.55, bevelEnabled: false });
+      g.translate(0, 0, -0.275);
+      return solido(g);
+    }
+
+    // ---------- Estrutura da garra ----------
+    const robo = new THREE.Group();
+    scene.add(robo);
+
+    const base = solido(new THREE.BoxGeometry(13, 4, 13));
+    base.position.y = 2;
+    robo.add(base);
+
+    const giro = new THREE.Group();          // base giratória (manual)
+    giro.position.y = 4;
+    giro.rotation.y = deg(-8);
+    robo.add(giro);
+
+    const prato = solido(new THREE.BoxGeometry(9, 1.2, 9), papelaoEsc);
+    prato.position.y = 0.6;
+    giro.add(prato);
+    const bloco = solido(new THREE.BoxGeometry(4, 2.4, 3.6));
+    bloco.position.y = 2.4;
+    giro.add(bloco);
+
+    const OMBRO_Y = 13;
+    par(giro, () => { const p = placa(OMBRO_Y - 2, 3.2); p.rotation.z = Math.PI / 2; p.position.y = 2; return p; }, 2.2);
+
+    const suporte1 = solido(new THREE.BoxGeometry(1.4, 1, 1.4), papelaoEsc);  // apoio da seringa 1
+    suporte1.position.set(3.6, 1.7, 0);
+    giro.add(suporte1);
+
+    // Ombro: braço auxiliar (seringa 1)
+    const ombro = new THREE.Group();
+    ombro.position.y = OMBRO_Y;
+    giro.add(ombro);
+    par(ombro, () => placa(14, 2.6), 1.6);
+    eixo(ombro, 2.6);
+    const suporte2 = solido(new THREE.BoxGeometry(1.2, 1.2, 2.75), papelaoEsc);  // apoio da seringa 2
+    suporte2.position.set(4, 1.0, 0);
+    ombro.add(suporte2);
+    eixo(ombro, 1.85, 6, -0.9);              // pino onde a seringa 1 empurra
+
+    // Cotovelo: braço com a garra (seringa 2)
+    const cotovelo = new THREE.Group();
+    cotovelo.position.x = 14;
+    ombro.add(cotovelo);
+    par(cotovelo, () => { const p = placa(14.5, 2.2); p.position.x = -2.5; return p; }, 0.95);
+    eixo(cotovelo, 2.0);
+    eixo(cotovelo, 1.2, -2.2, 0.9);          // alavanca onde a seringa 2 empurra
+
+    // Punho: mantém a garra apontando para baixo
+    const punho = new THREE.Group();
+    punho.position.x = 12;
+    cotovelo.add(punho);
+    eixo(punho, 1.2);
+    par(punho, () => { const p = placa(2.4, 1.8); p.rotation.z = -Math.PI / 2; return p; }, 0.45);
+    const palma = solido(new THREE.BoxGeometry(3.8, 1.2, 2.2), papelaoEsc);
+    palma.position.y = -2.3;
+    punho.add(palma);
+
+    const ABERTURA = deg(10);                // garra manual: fica entreaberta
+    for (const lado of [-1, 1]) {
+      const m = mandibula(lado);
+      m.position.set(lado * 1.2, -2.8, 0);
+      m.scale.set(0.85, 0.75, 1);
+      m.rotation.z = lado * ABERTURA;
+      punho.add(m);
+    }
+    eixo(punho, 0.6, -1.2, -2.8);
+    eixo(punho, 0.6, 1.2, -2.8);
+
+    // ---------- Seringas ----------
+    const EIXO_Y = new THREE.Vector3(0, 1, 0);
+
+    function criarSeringa(raio) {
+      const g = new THREE.Group();
+      const cil = (r, mat) => {
+        const geo = new THREE.CylinderGeometry(r, r, 1, 24);
+        geo.translate(0, 0.5, 0);
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = true;
+        g.add(m);
+        return m;
+      };
+      const corpo = cil(raio, vidro);
+      const liquido = cil(raio * 0.82, fluido);
+      const bico = cil(raio * 0.3, plastico);
+      const embolo = cil(raio * 0.86, borracha);
+      const haste = cil(raio * 0.32, plastico);
+      const aba = new THREE.Mesh(new THREE.BoxGeometry(raio * 4.2, 0.18, raio * 2.2), plastico);
+      const polegar = new THREE.Mesh(new THREE.CylinderGeometry(raio * 1.3, raio * 1.3, 0.2, 24), plastico);
+      g.add(aba, polegar);
+      bico.position.y = -0.7;
+      bico.scale.y = 0.7;
+      embolo.scale.y = 0.35;
+      return {
+        g, raio,
+        // barril = comprimento do corpo; cabeca = posição do êmbolo; ponta = fim da haste
+        ajustar(barril, cabeca, ponta) {
+          corpo.scale.y = barril;
+          aba.position.y = barril;
+          liquido.scale.y = Math.max(cabeca, 0.01);
+          embolo.position.y = cabeca;
+          haste.position.y = cabeca;
+          haste.scale.y = Math.max(ponta - cabeca, 0.01);
+          polegar.position.y = ponta;
+        },
+        bicoMundo() { return new THREE.Vector3(0, -0.7, 0).applyMatrix4(g.matrixWorld); },
+        direcaoMundo() { return EIXO_Y.clone().applyQuaternion(g.getWorldQuaternion(new THREE.Quaternion())); }
+      };
+    }
+
+    // Seringa "escrava": presa em A (bico), a haste empurra o ponto B.
+    function criarAtuador(raio, ancoraA, ancoraB) {
+      const s = criarSeringa(raio);
+      scene.add(s.g);
+      const A = new THREE.Vector3(), B = new THREE.Vector3();
+      return Object.assign(s, {
+        distancia() {
+          ancoraA.getWorldPosition(A);
+          ancoraB.getWorldPosition(B);
+          return A.distanceTo(B);
+        },
+        calibrar(dMin, dMax) {
+          this.haste = dMin - 0.5;
+          this.barril = dMax - dMin + 1.1;
+          this.cabMin = 0.5;
+          this.cabMax = dMax - dMin + 0.5;
+        },
+        atualizar() {
+          const d = this.distancia();
+          s.g.position.copy(A);
+          s.g.quaternion.setFromUnitVectors(EIXO_Y, B.clone().sub(A).normalize());
+          this.cabeca = d - this.haste;
+          s.ajustar(this.barril, this.cabeca, d);
+          s.g.updateMatrixWorld(true);
+        }
+      });
+    }
+
+    const a1 = new THREE.Object3D(); a1.position.set(3.6, 2.2, 0); giro.add(a1);
+    const b1 = new THREE.Object3D(); b1.position.set(6, -0.9, 0); ombro.add(b1);
+    const a2 = new THREE.Object3D(); a2.position.set(4, 1.6, 0); ombro.add(a2);
+    const b2 = new THREE.Object3D(); b2.position.set(-2.2, 0.9, 0); cotovelo.add(b2);
+
+    const atuador1 = criarAtuador(0.62, a1, b1);
+    const atuador2 = criarAtuador(0.5, a2, b2);
+
+    function pose(aux, braco) {
+      const e1 = deg(10 + 50 * aux / 100);           // faixas limitadas: a garra nunca toca a mesa
+      const e2 = -deg(80 - 60 * braco / 100);
+      ombro.rotation.z = e1;
+      cotovelo.rotation.z = e2;
+      punho.rotation.z = -(e1 + e2);
+      robo.updateMatrixWorld(true);
+    }
+
+    // Mede o curso real de cada seringa nos extremos dos braços.
+    function faixa(atuador, varrer) {
+      let min = Infinity, max = -Infinity;
+      for (let v = 0; v <= 100; v += 5) {
+        varrer(v);
+        const d = atuador.distancia();
+        min = Math.min(min, d);
+        max = Math.max(max, d);
+      }
+      atuador.calibrar(min, max);
+    }
+    faixa(atuador1, v => pose(v, 50));
+    faixa(atuador2, v => pose(50, v));
+
+    // Seringas "mestras" na mesa, empurradas pelos motores (L298N).
+    function criarMestra(raio, escrava, z) {
+      const s = criarSeringa(raio);
+      s.g.position.set(13, raio * 2.2, z);
+      s.g.rotation.z = -Math.PI / 2;               // deitada, apontando para +x
+      scene.add(s.g);
+      const hasteM = escrava.barril + 0.4;
+      const somaCabecas = escrava.cabMin + escrava.cabMax;
+      const pontaMax = escrava.cabMax + hasteM;
+      const motor = new THREE.Mesh(new THREE.BoxGeometry(raio * 3, 2.2, raio * 3), motorMat());
+      motor.position.y = pontaMax + 2.0;
+      motor.castShadow = true;
+      const fuso = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 8), latao);
+      fuso.geometry.translate(0, 0.5, 0);
+      const carro = new THREE.Mesh(new THREE.BoxGeometry(raio * 2.6, 0.5, raio * 2.6), borracha);
+      s.g.add(motor, fuso, carro);
+      return Object.assign(s, {
+        motor,
+        atualizar() {
+          const cab = THREE.MathUtils.clamp(somaCabecas - escrava.cabeca, escrava.cabMin, escrava.cabMax);
+          const ponta = cab + hasteM;
+          s.ajustar(escrava.barril, cab, ponta);
+          carro.position.y = ponta + 0.35;
+          fuso.position.y = ponta + 0.6;
+          fuso.scale.y = motor.position.y - 1.1 - (ponta + 0.6);
+          s.g.updateMatrixWorld(true);
+        }
+      });
+    }
+
+    pose(sim.aux, sim.braco);
+    atuador1.atualizar();
+    atuador2.atualizar();
+    const mestra1 = criarMestra(0.62, atuador1, 9);
+    const mestra2 = criarMestra(0.5, atuador2, 12);
+
+    // ---------- Mangueiras ----------
+    const mangueiras = [[atuador1, mestra1], [atuador2, mestra2]].map(([escrava, mestra]) => {
+      const m = new THREE.Mesh(new THREE.BufferGeometry(), mangueiraMat);
+      scene.add(m);
+      return { m, escrava, mestra };
+    });
+
+    function atualizarMangueiras() {
+      for (const h of mangueiras) {
+        const p0 = h.escrava.bicoMundo(), d0 = h.escrava.direcaoMundo();
+        const p3 = h.mestra.bicoMundo(), d3 = h.mestra.direcaoMundo();
+        const meio = p0.clone().lerp(p3, 0.5);
+        meio.y = 0.4;
+        const curva = new THREE.CatmullRomCurve3([
+          p0,
+          p0.clone().addScaledVector(d0, -1.5),
+          meio,
+          p3.clone().addScaledVector(d3, -1.5),
+          p3
+        ]);
+        h.m.geometry.dispose();
+        h.m.geometry = new THREE.TubeGeometry(curva, 60, 0.18, 8);
+      }
+    }
+
+    // ---------- Laço de animação ----------
+    let ultimo = '';
+    function atualizarRobo() {
+      pose(sim.aux, sim.braco);
+      atuador1.atualizar();
+      atuador2.atualizar();
+      mestra1.atualizar();
+      mestra2.atualizar();
+      atualizarMangueiras();
+    }
+
+    function redimensionar() {
+      const w = host.clientWidth, h = host.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(redimensionar).observe(host);
+    redimensionar();
+
+    function quadro() {
+      requestAnimationFrame(quadro);
+      const chave = sim.aux.toFixed(2) + '|' + sim.braco.toFixed(2);
+      if (chave !== ultimo) {
+        ultimo = chave;
+        atualizarRobo();
+      }
+      const ativo = sim.ativo || '';
+      mestra1.motor.material.emissiveIntensity = ativo.startsWith('aux') ? 0.7 : 0;
+      mestra2.motor.material.emissiveIntensity = ativo.startsWith('braco') ? 0.7 : 0;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    quadro();
+  </script>
+</body>
+</html>

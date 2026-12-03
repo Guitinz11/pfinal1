@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Estação Hidráulica ESP32 - Blueprint</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background-color: #060b14;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: #e2e8f0;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+
+    .blueprint-card {
+      background: rgba(11, 19, 34, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 20px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(14, 165, 233, 0.04);
+    }
+
+
+    .btn-exec {
+      background: linear-gradient(180deg, #0f1d35 0%, #091222 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      border-radius: 14px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+      touch-action: manipulation;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 64px;
+    }
+
+
+    .btn-exec:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+    }
+
+
+    .btn-exec:active,
+    .btn-exec.ativo {
+      background: #38bdf8;
+      color: #040914;
+      border-color: #7dd3fc;
+      transform: scale(0.96);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+    }
+
+
+    .btn-emerald {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+
+    .btn-emerald:hover {
+      border-color: #0891b2;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+    }
+
+
+    .btn-emerald:active,
+    .btn-emerald.ativo {
+      background: #0891b2;
+      color: #02120c;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.6);
+    }
+
+
+    .syringe-track {
+      height: 10px;
+      background: #070d19;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    :root {
+      color-scheme: light;
+      --page: #f3fbff;
+      --surface: #ffffff;
+      --surface-soft: #e8f7ff;
+      --ink: #102a43;
+      --muted: #56738b;
+      --line: #b7e5f7;
+      --accent: #0891b2;
+      --accent-strong: #0369a1;
+      --canvas: #eaf8ff;
+      --grid: rgba(8, 145, 178, .09);
+    }
+
+    body {
+      color-scheme: light;
+      color: var(--ink);
+      background-color: var(--page);
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 30px 30px;
+      padding: 24px;
+    }
+
+    html, body { background-color: var(--page) !important; }
+
+    header, main { width: min(1280px, 100%); }
+
+    header.blueprint-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(3, 105, 161, .08);
+    }
+
+    .blueprint-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(3, 105, 161, .08);
+      color: var(--ink);
+    }
+
+    main { align-items: start; gap: 22px; }
+    main > section:first-child { min-height: 100%; }
+    main > section:first-child > .relative { background: var(--canvas); border-color: var(--line); }
+    main > section:first-child > .relative svg { max-height: 460px; }
+    main > section:last-child { gap: 14px; }
+    main > section:last-child > .blueprint-card:first-child { padding: 22px; }
+    main > section:last-child > .blueprint-card:last-child { padding: 0 4px; border: 0; box-shadow: none; background: transparent; }
+    main > section:last-child > .blueprint-card:last-child #log-box { background: var(--surface); border-color: var(--line); color: var(--muted); height: 78px; }
+    main > section:last-child .space-y-4 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    main > section:last-child .space-y-4 > div { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0 0; }
+    main > section:first-child > .grid > div { background: var(--surface-soft); border-color: var(--line); }
+    main > section:first-child > .relative svg g[transform="translate(24, 24)"] rect { fill: #ffffff; stroke: #7dd3fc; }
+    main > section:first-child > .relative svg g[transform="translate(24, 24)"] text { fill: #075985; }
+    main > section:first-child > .relative svg g[transform="translate(275, 385)"] rect:not(#cyl1-fluid):not(#cyl1-rod):not(#cyl2-fluid):not(#cyl2-rod) { fill: #d8f4ff; stroke: #0891b2; }
+    main > section:first-child > .relative svg g[transform="translate(275, 385)"] circle { fill: #e8faff; stroke: #0284c7; }
+    main > section:first-child > .relative svg g[transform="translate(275, 385)"] line { stroke: #0891b2; }
+    main > section:first-child > .relative svg g[transform="translate(275, 385)"] path { fill: #bdeeff; stroke: #0284c7; }
+
+    .btn-exec, .btn-emerald {
+      background: var(--surface-soft);
+      color: var(--accent-strong);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+    .btn-exec:hover, .btn-emerald:hover { background: #d5f3ff; color: #075985; border-color: var(--accent); box-shadow: 0 5px 16px rgba(8, 145, 178, .15); }
+    .btn-exec:active, .btn-exec.ativo, .btn-emerald:active, .btn-emerald.ativo { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .syringe-track { background: #d9f2fc; border-color: var(--line); }
+    input#esp-ip { color: var(--accent-strong); }
+    #status-banner { background: var(--surface-soft); color: var(--muted); border-color: var(--line); }
+    #bpGrid path { stroke: #0891b2; stroke-opacity: .16; }
+    [class~="text-white"] { color: var(--ink) !important; }
+    [class~="text-slate-400"], [class~="text-slate-300"] { color: var(--muted) !important; }
+    [class~="text-sky-400"], [class~="text-sky-300"], [class~="text-sky-200"],
+    [class~="text-emerald-400"], [class~="text-teal-300"] { color: var(--accent-strong) !important; }
+    [class~="bg-[#070d19]"], [class~="bg-[#070d19]/90"], [class~="bg-[#050a12]"] { background: var(--surface-soft) !important; }
+    [class~="border-sky-500/25"], [class~="border-sky-500/20"], [class~="border-sky-500/15"],
+    [class~="border-sky-400/40"], [class~="border-emerald-500/25"], [class~="border-teal-500/25"] { border-color: var(--line) !important; }
+    [class~="bg-emerald-400"], [class~="bg-teal-300"] { background-color: var(--accent) !important; }
+    .theme-toggle { border: 1px solid var(--line); color: var(--accent-strong); background: var(--surface-soft); border-radius: 10px; padding: 9px 12px; font-weight: 700; cursor: pointer; }
+
+    body.theme-dark {
+      color-scheme: dark;
+      --page: #090a0d; --surface: #111318; --surface-soft: #191b21;
+      --ink: #f1f5f9; --muted: #a1a1aa; --line: #3f2025;
+      --accent: #ef4444; --accent-strong: #f87171; --canvas: #101115;
+      --grid: rgba(239, 68, 68, .08);
+    }
+    body.theme-dark header.blueprint-card { box-shadow: 0 8px 28px rgba(0,0,0,.3); }
+    body.theme-dark .blueprint-card { box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+    body.theme-dark .btn-exec, body.theme-dark .btn-emerald { background: #17191f; color: #fca5a5; border-color: #5b262d; }
+    body.theme-dark .btn-exec:hover, body.theme-dark .btn-emerald:hover { background: #27171a; color: #fecaca; border-color: #ef4444; }
+    body.theme-dark .btn-exec:active, body.theme-dark .btn-exec.ativo, body.theme-dark .btn-emerald:active, body.theme-dark .btn-emerald.ativo { background: #dc2626; color: white; border-color: #f87171; }
+    body.theme-dark .syringe-track { background: #0b0c0f; border-color: #5b262d; }
+    body.theme-dark #status-banner { background: #191b21; border-color: #3f2025; color: #d4d4d8; }
+    body.theme-dark #bpGrid path { stroke: #ef4444; stroke-opacity: .18; }
+    body.theme-dark main > section:first-child > .relative svg { filter: hue-rotate(165deg); }
+    body.theme-dark [class~="text-white"] { color: var(--ink) !important; }
+    body.theme-dark [class~="bg-emerald-400"], body.theme-dark [class~="bg-teal-300"] { background-color: var(--accent) !important; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      header.blueprint-card { padding: 16px; margin-bottom: 14px; }
+      main > section:first-child, main > section:last-child > .blueprint-card:first-child { padding: 16px; }
+      main > section:last-child .space-y-4 > div { padding-top: 12px; }
+      main > section:first-child > .relative svg { min-height: 280px; }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center">
+
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="w-full max-w-6xl blueprint-card px-5 py-4 mb-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/40 flex items-center justify-center text-sky-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M7 20V8l9-4v4m0 0l4 5m-4-5l-3 5" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">HYDRO-CRANE <span class="text-sky-400">ESP32</span></h1>
+          <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">6V DC</span>
+        </div>
+        <p class="text-xs text-slate-400">Controle Motorizado &bull; 2 Braços Hidráulicos</p>
+      </div>
+    </div>
+
+
+    <!-- Controles de Conexão IP e Reset -->
+    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="flex items-center gap-2 bg-[#070d19] border border-sky-500/25 rounded-xl px-3 py-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-400">IP:</span>
+        <input id="esp-ip" type="text" value="192.168.4.1" class="mono bg-transparent text-sky-300 font-semibold w-28 focus:outline-none select-text" />
+      </div>
+
+
+      <button onclick="alternarWifi()" id="btn-wifi" class="bg-[#070d19] hover:border-sky-400 border border-sky-500/25 rounded-xl px-3 py-2 text-sky-300 font-semibold cursor-pointer transition">
+        Wi-Fi: Ativo
+      </button>
+
+
+      <button onclick="centralizarTudo()" class="bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 rounded-xl px-3.5 py-2 text-sky-200 font-semibold cursor-pointer transition">
+        Centralizar
+      </button>
+      <button id="theme-toggle" class="theme-toggle" onclick="alternarTema()" aria-label="Ativar tema escuro">Tema escuro</button>
+    </div>
+  </header>
+
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+
+    <!-- COLUNA ESQUERDA: VISUALIZADOR BLUEPRINT DO GUINDASTE -->
+    <section class="lg:col-span-7 blueprint-card p-4 sm:p-5 flex flex-col justify-between">
+      <div class="flex items-center justify-between mb-3">
+        <span class="mono text-xs uppercase tracking-widest text-sky-400 font-semibold">Vista Lateral &bull; Braços</span>
+        <span id="status-banner" class="mono text-xs px-3 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300">
+          SISTEMA EM REPOUSO
+        </span>
+      </div>
+
+
+      <!-- ÁREA DO DESENHO TÉCNICO INTERATIVO -->
+      <div class="relative w-full bg-[#050a12] rounded-2xl border border-sky-500/20 overflow-hidden flex items-center justify-center">
+        <svg viewBox="0 0 680 420" class="w-full h-auto max-h-[420px]">
+          <defs>
+            <pattern id="bpGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0ea5e9" stroke-width="0.6" stroke-opacity="0.12" />
+            </pattern>
+            <linearGradient id="fluidoEmerald" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#0e7490" />
+              <stop offset="100%" stop-color="#22d3ee" />
+            </linearGradient>
+          </defs>
+
+
+          <rect width="680" height="420" fill="url(#bpGrid)" />
+
+
+          <!-- AVISO DOS EIXOS MANUAIS -->
+          <g transform="translate(24, 24)">
+            <rect x="0" y="0" width="215" height="68" rx="12" fill="#081120" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="1.2" />
+            <text x="14" y="21" fill="#7dd3fc" font-size="10" font-weight="700">SERINGAS MANUAIS (2x)</text>
+            <text x="14" y="39" fill="#94a3b8" font-size="10" class="mono">&bull; Base Giratória: Manual</text>
+            <text x="14" y="55" fill="#94a3b8" font-size="10" class="mono">&bull; Garra Frontal: Manual</text>
+          </g>
+
+
+          <!-- LINHA DE SOLO / BANCADA -->
+          <line x1="40" y1="385" x2="640" y2="385" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="2" />
+
+
+          <!-- ESTRUTURA DO GUINDASTE -->
+          <g transform="translate(275, 385)">
+            <!-- Base Fixa -->
+            <rect x="-65" y="-16" width="130" height="16" rx="4" fill="#0f172a" stroke="#475569" stroke-width="1.5" />
+            <!-- Plataforma da Base (Manual) -->
+            <rect x="-48" y="-32" width="96" height="16" rx="4" fill="#0c192c" stroke="#475569" stroke-width="1.5" />
+
+
+            <!-- Coluna / Torre Principal -->
+            <rect x="-15" y="-155" width="30" height="123" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+            <line x1="-15" y1="-135" x2="15" y2="-105" stroke="#334155" stroke-width="1.5" />
+            <line x1="15" y1="-105" x2="-15" y2="-75" stroke="#334155" stroke-width="1.5" />
+            <line x1="-15" y1="-75" x2="15" y2="-45" stroke="#334155" stroke-width="1.5" />
+
+
+            <!-- Seringa 1 (Cilindro Motorizado do Braço Auxiliar) -->
+            <g transform="translate(15, -75) rotate(-42)">
+              <rect x="-4" y="-10" width="5" height="20" rx="2" fill="#d8f4ff" stroke="#0891b2" stroke-width="1.4" />
+              <rect x="0" y="-7" width="60" height="14" rx="7" fill="#e8faff" fill-opacity=".9" stroke="#0284c7" stroke-width="1.8" />
+              <rect id="cyl1-fluid" x="2" y="-4.5" width="28" height="9" rx="4" fill="url(#fluidoEmerald)" fill-opacity=".9" />
+              <path d="M8 -5v10 M16 -5v10 M24 -5v10 M32 -5v10 M40 -5v10 M48 -5v10" stroke="#0891b2" stroke-opacity=".55" stroke-width=".8" />
+              <rect id="cyl1-rod" x="30" y="-2" width="34" height="4" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width=".8" />
+              <rect id="cyl1-grip" x="64" y="-4" width="6" height="8" rx="2" fill="#bae6fd" stroke="#0284c7" stroke-width="1" />
+            </g>
+
+
+            <!-- BRAÇO AUXILIAR (SERINGA 1) -->
+            <g id="arm-aux" transform="translate(0, -145) rotate(-35)">
+              <rect x="-12" y="-12" width="180" height="24" rx="10" fill="#0f172a" stroke="#0891b2" stroke-width="2" />
+              <circle cx="40" cy="0" r="4" fill="#0891b2" fill-opacity="0.35" />
+              <circle cx="85" cy="0" r="4" fill="#0891b2" fill-opacity="0.35" />
+              <circle cx="130" cy="0" r="4" fill="#0891b2" fill-opacity="0.35" />
+
+
+              <!-- Seringa 2 (Cilindro Motorizado do Braço com Garra) -->
+              <g transform="translate(45, -26) rotate(8)">
+                <rect x="-4" y="-3" width="5" height="19" rx="2" fill="#d8f4ff" stroke="#0891b2" stroke-width="1.3" />
+                <rect x="0" y="0" width="66" height="13" rx="6.5" fill="#e8faff" fill-opacity=".9" stroke="#0284c7" stroke-width="1.7" />
+                <rect id="cyl2-fluid" x="2" y="2" width="32" height="9" rx="4.5" fill="url(#fluidoEmerald)" fill-opacity=".9" />
+                <path d="M9 1v11 M18 1v11 M27 1v11 M36 1v11 M45 1v11 M54 1v11" stroke="#0891b2" stroke-opacity=".55" stroke-width=".8" />
+                <rect id="cyl2-rod" x="34" y="4.5" width="38" height="4" rx="2" fill="#38bdf8" stroke="#0369a1" stroke-width=".8" />
+                <rect id="cyl2-grip" x="72" y="2" width="6" height="9" rx="2" fill="#bae6fd" stroke="#0284c7" stroke-width="1" />
+              </g>
+
+
+              <!-- Pino Articulado 1 -->
+              <circle cx="0" cy="0" r="8" fill="#050a12" stroke="#0891b2" stroke-width="2.5" />
+
+
+              <!-- BRAÇO COM A GARRA (SERINGA 2) -->
+              <g id="arm-main" transform="translate(158, 0) rotate(55)">
+                <rect x="-10" y="-10" width="160" height="20" rx="8" fill="#0f172a" stroke="#22d3ee" stroke-width="2" />
+                <circle cx="42" cy="0" r="3.5" fill="#22d3ee" fill-opacity="0.35" />
+                <circle cx="84" cy="0" r="3.5" fill="#22d3ee" fill-opacity="0.35" />
+
+
+                <!-- Pino Articulado 2 -->
+                <circle cx="0" cy="0" r="7" fill="#050a12" stroke="#22d3ee" stroke-width="2.2" />
+
+
+                <!-- GARRA FRONTAL (SERINGA MANUAL) -->
+                <g id="wrist-joint" transform="translate(142, 0) rotate(-20)">
+                  <line x1="0" y1="0" x2="0" y2="26" stroke="#94a3b8" stroke-width="3" />
+                  <rect x="-18" y="24" width="36" height="18" rx="5" fill="#1e293b" stroke="#64748b" stroke-width="1.8" />
+                  <circle cx="0" cy="33" r="3.5" fill="#94a3b8" />
+
+
+                  <!-- Pinça Esquerda -->
+                  <g transform="translate(-11, 40) rotate(18)">
+                    <path d="M 0 0 L -12 24 L -2 42 L 6 38 L -2 23 L 6 2 Z" fill="#0f172a" stroke="#64748b" stroke-width="1.8" />
+                  </g>
+                  <!-- Pinça Direita -->
+                  <g transform="translate(11, 40) rotate(-18)">
+                    <path d="M 0 0 L 12 24 L 2 42 L -6 38 L 2 23 L -6 2 Z" fill="#0f172a" stroke="#64748b" stroke-width="1.8" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+
+      <!-- MEDIDORES DE FLUIDO DAS 2 SERINGAS MOTORIZADAS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+        <div class="bg-[#070d19] border border-emerald-500/25 rounded-xl p-3">
+          <div class="flex justify-between text-xs font-bold text-emerald-400 mb-1.5">
+            <span>SERINGA 1 &bull; BRAÇO AUXILIAR</span>
+            <span id="val-s1" class="mono">50%</span>
+          </div>
+          <div class="syringe-track">
+            <div id="bar-s1" class="h-full bg-emerald-400 transition-all duration-75" style="width: 50%"></div>
+          </div>
+        </div>
+
+
+        <div class="bg-[#070d19] border border-teal-500/25 rounded-xl p-3">
+          <div class="flex justify-between text-xs font-bold text-teal-300 mb-1.5">
+            <span>SERINGA 2 &bull; BRAÇO COM GARRA</span>
+            <span id="val-s2" class="mono">50%</span>
+          </div>
+          <div class="syringe-track">
+            <div id="bar-s2" class="h-full bg-teal-300 transition-all duration-75" style="width: 50%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- COLUNA DIREITA: PAINEL DE COMANDO DOS 2 BRAÇOS -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+      <div class="blueprint-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Controle dos Braços</h2>
+            <p class="text-xs text-slate-400">2 Seringas Motorizadas (Ponte H L298N)</p>
+          </div>
+        </div>
+
+
+        <div class="space-y-4">
+          <!-- MOTOR A: BRAÇO AUXILIAR -->
+          <div class="bg-[#070d19]/90 border border-emerald-500/25 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3 px-1">
+              <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">1. Braço Auxiliar</span>
+              <span class="mono text-[11px] text-slate-400">L298N &bull; Motor A</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-aux_subir" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('aux_subir')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('aux_subir', event)" ontouchend="parar(event)">
+                <span class="text-lg">▲</span>
+                <span class="text-xs">SUBIR</span>
+              </button>
+              <button id="btn-aux_descer" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('aux_descer')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('aux_descer', event)" ontouchend="parar(event)">
+                <span class="text-lg">▼</span>
+                <span class="text-xs">DESCER</span>
+              </button>
+            </div>
+          </div>
+
+
+          <!-- MOTOR B: BRAÇO COM GARRA -->
+          <div class="bg-[#070d19]/90 border border-teal-500/25 rounded-2xl p-4">
+            <div class="flex justify-between items-center mb-3 px-1">
+              <span class="text-xs font-bold text-teal-300 uppercase tracking-wider">2. Braço com a Garra</span>
+              <span class="mono text-[11px] text-slate-400">L298N &bull; Motor B</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button id="btn-braco_subir" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('braco_subir')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('braco_subir', event)" ontouchend="parar(event)">
+                <span class="text-lg">▲</span>
+                <span class="text-xs">SUBIR</span>
+              </button>
+              <button id="btn-braco_descer" class="btn-exec btn-emerald min-h-[78px]"
+                onmousedown="iniciar('braco_descer')" onmouseup="parar()" onmouseleave="parar()"
+                ontouchstart="iniciar('braco_descer', event)" ontouchend="parar(event)">
+                <span class="text-lg">▼</span>
+                <span class="text-xs">DESCER</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- MONITOR DE COMANDOS HTTP -->
+      <div class="blueprint-card p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-2">
+          <span class="mono text-xs font-semibold text-sky-400">TERMINAL HTTP (ESP32)</span>
+          <button onclick="document.getElementById('log-box').innerHTML=''" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">
+            Limpar
+          </button>
+        </div>
+        <div id="log-box" class="mono text-xs bg-[#050a12] border border-sky-500/15 rounded-xl p-3 h-32 overflow-y-auto space-y-1 text-slate-300 select-text">
+          <div class="text-sky-400">&gt; Pronto: 2 braços motorizados (192.168.4.1)</div>
+        </div>
+      </div>
+    </section>
+
+
+  </main>
+
+
+  <script>
+    const sim = {
+      aux: 50,       // Seringa 1: 0% a 100% (Braço Auxiliar)
+      braco: 50,     // Seringa 2: 0% a 100% (Braço com a Garra)
+      ativo: null,
+      wifi: true
+    };
+
+
+    function logMsg(texto, cor = '#94a3b8') {
+      const box = document.getElementById('log-box');
+      if (!box) return;
+      const linha = document.createElement('div');
+      linha.style.color = cor;
+      linha.textContent = `> ${texto}`;
+      box.appendChild(linha);
+      box.scrollTop = box.scrollHeight;
+    }
+
+
+    function alternarWifi() {
+      sim.wifi = !sim.wifi;
+      const btn = document.getElementById('btn-wifi');
+      if (btn) btn.textContent = sim.wifi ? 'Wi-Fi: Ativo' : 'Wi-Fi: Simulador';
+      logMsg(sim.wifi ? 'Envio HTTP para ESP32 ativado.' : 'Modo offline (apenas simulação).', '#38bdf8');
+    }
+
+    function alternarTema() {
+      const escuro = document.body.classList.toggle('theme-dark');
+      const botao = document.getElementById('theme-toggle');
+      botao.textContent = escuro ? 'Tema claro' : 'Tema escuro';
+      botao.setAttribute('aria-label', escuro ? 'Ativar tema claro' : 'Ativar tema escuro');
+      localStorage.setItem('hydro-theme', escuro ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('hydro-theme') === 'dark') {
+      document.body.classList.add('theme-dark');
+      document.getElementById('theme-toggle').textContent = 'Tema claro';
+      document.getElementById('theme-toggle').setAttribute('aria-label', 'Ativar tema claro');
+    }
+
+
+    function enviarESP32(rota) {
+      if (!sim.wifi) return;
+      const ipInput = document.getElementById('esp-ip');
+      const ip = (ipInput && ipInput.value ? ipInput.value.trim() : '') || '192.168.4.1';
+      fetch(`http://${ip}/${rota}`, { mode: 'no-cors' }).catch(() => {});
+    }
+
+
+    function iniciar(cmd, event) {
+      if (event) event.preventDefault();
+      if (sim.ativo === cmd) return;
+      sim.ativo = cmd;
+
+
+      document.querySelectorAll('.btn-exec').forEach(b => b.classList.remove('ativo'));
+      const btn = document.getElementById(`btn-${cmd}`);
+      if (btn) btn.classList.add('ativo');
+
+
+      const banner = document.getElementById('status-banner');
+      if (banner) {
+        banner.textContent = `ATIVO: ${cmd.toUpperCase()}`;
+        banner.style.color = '#22d3ee';
+      }
+
+
+      logMsg(`GET /${cmd}`, '#22d3ee');
+      enviarESP32(cmd);
+    }
+
+
+    function parar(event) {
+      if (event) event.preventDefault();
+      if (!sim.ativo) return;
+      sim.ativo = null;
+
+
+      document.querySelectorAll('.btn-exec').forEach(b => b.classList.remove('ativo'));
+
+
+      const banner = document.getElementById('status-banner');
+      if (banner) {
+        banner.textContent = 'SISTEMA EM REPOUSO';
+        banner.style.color = '#cbd5e1';
+      }
+
+
+      logMsg('GET /parar', '#94a3b8');
+      enviarESP32('parar');
+    }
+
+
+    function centralizarTudo() {
+      sim.ativo = null;
+      sim.aux = 50;
+      sim.braco = 50;
+      atualizarCena();
+      logMsg('Braços centralizados (50%).', '#38bdf8');
+    }
+
+
+    function atualizarCena() {
+      document.getElementById('val-s1').textContent = `${Math.round(sim.aux)}%`;
+      document.getElementById('bar-s1').style.width = `${sim.aux}%`;
+
+
+      document.getElementById('val-s2').textContent = `${Math.round(sim.braco)}%`;
+      document.getElementById('bar-s2').style.width = `${sim.braco}%`;
+
+
+      const c1 = 6 + ((100 - sim.aux) / 100) * 48;
+      document.getElementById('cyl1-fluid').setAttribute('width', c1.toFixed(1));
+      document.getElementById('cyl1-rod').setAttribute('x', (2 + c1).toFixed(1));
+      document.getElementById('cyl1-grip').setAttribute('x', (36 + c1).toFixed(1));
+
+
+      const c2 = 6 + ((100 - sim.braco) / 100) * 54;
+      document.getElementById('cyl2-fluid').setAttribute('width', c2.toFixed(1));
+      document.getElementById('cyl2-rod').setAttribute('x', (2 + c2).toFixed(1));
+      document.getElementById('cyl2-grip').setAttribute('x', (40 + c2).toFixed(1));
+
+
+      const angAux = -10 - (sim.aux / 100) * 55;
+      const angBraco = 95 - (sim.braco / 100) * 80;
+
+
+      document.getElementById('arm-aux').setAttribute('transform', `translate(0, -145) rotate(${angAux.toFixed(2)})`);
+      document.getElementById('arm-main').setAttribute('transform', `translate(158, 0) rotate(${angBraco.toFixed(2)})`);
+      document.getElementById('wrist-joint').setAttribute('transform', `translate(142, 0) rotate(${(-(angAux + angBraco)).toFixed(2)})`);
+    }
+
+
+    function loop() {
+      switch (sim.ativo) {
+        case 'aux_subir': sim.aux = Math.min(100, sim.aux + 0.9); break;
+        case 'aux_descer': sim.aux = Math.max(0, sim.aux - 0.9); break;
+        case 'braco_subir': sim.braco = Math.min(100, sim.braco + 0.9); break;
+        case 'braco_descer': sim.braco = Math.max(0, sim.braco - 0.9); break;
+      }
+      atualizarCena();
+      requestAnimationFrame(loop);
+    }
+
+
+    window.onload = function () {
+      atualizarCena();
+      loop();
+    };
+  </script>
+</body>
+</html>

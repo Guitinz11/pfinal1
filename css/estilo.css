@@ -1,0 +1,1541 @@
+/* =========================================================
+   Hydro-Crane · tema "planta técnica"
+   Escuro: blueprint (traço claro sobre azul-marinho).
+   Claro: cópia heliográfica (traço azul-marinho sobre papel creme).
+   Uma cor de destaque (âmbar) só para estado ativo e alertas.
+   ========================================================= */
+
+/* ---------- Tokens ---------- */
+:root,
+[data-tema='escuro'] {
+  color-scheme: dark;
+
+  --fundo: #0b1f3a;
+  --painel: rgba(13, 37, 69, 0.86);
+  --terminal-fundo: rgba(4, 14, 30, 0.55);
+  --linha: rgba(255, 255, 255, 0.34);
+  --linha-fraca: rgba(255, 255, 255, 0.13);
+  --grade: rgba(255, 255, 255, 0.06);
+  --grade-forte: rgba(255, 255, 255, 0.1);
+  --canto: rgba(255, 255, 255, 0.75);
+
+  --tinta: #eef4ff;
+  --tinta-2: #a3b8d6;
+
+  --a: #7cc4ff;          /* braço auxiliar / motor A */
+  --b: #6ee7b7;          /* braço da garra / motor B */
+
+  --destaque: #ffc845;
+  --destaque-suave: rgba(255, 200, 69, 0.13);
+  --destaque-texto: #ffc845;
+  --sobre-destaque: #0b1f3a;
+  --ok: #5ee6a0;
+  --perigo: #ff7b6e;
+  --perigo-fundo: #b3261e;
+
+  --fonte-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --fonte-texto: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --fonte-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 24px;
+  --e-6: 32px;
+
+  --raio: 3px;
+  --altura-topo: 72px;
+  --celula: 24px;
+  --transicao: 160ms ease-out;
+}
+
+[data-tema='claro'] {
+  color-scheme: light;
+
+  --fundo: #f3efe4;
+  --painel: rgba(255, 253, 247, 0.9);
+  --terminal-fundo: rgba(11, 31, 58, 0.04);
+  --linha: rgba(11, 31, 58, 0.34);
+  --linha-fraca: rgba(11, 31, 58, 0.13);
+  --grade: rgba(11, 31, 58, 0.06);
+  --grade-forte: rgba(11, 31, 58, 0.11);
+  --canto: rgba(11, 31, 58, 0.8);
+
+  --tinta: #0b1f3a;
+  --tinta-2: #4a5d78;
+
+  --a: #1f6fd1;
+  --b: #0e8f6a;
+
+  --destaque: #ffc845;
+  --destaque-suave: rgba(255, 200, 69, 0.28);
+  --destaque-texto: #7a4f00;
+  --sobre-destaque: #0b1f3a;
+  --ok: #1e8a55;
+  --perigo: #c0392b;
+  --perigo-fundo: #b3261e;
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--fonte-texto);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--tinta);
+  background: var(--fundo);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+.numero,
+.manometro-valor {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--linha-fraca);
+  border-radius: 2px;
+  font-family: var(--fonte-mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--tinta-2);
+}
+
+:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.pular {
+  position: absolute;
+  left: var(--e-4);
+  top: -60px;
+  z-index: 200;
+  padding: var(--e-2) var(--e-3);
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pular:focus {
+  top: var(--e-3);
+}
+
+/* ---------- Grade técnica de fundo ---------- */
+.grade,
+.carregando {
+  background-image:
+    linear-gradient(var(--grade-forte) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grade-forte) 1px, transparent 1px),
+    linear-gradient(var(--grade) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grade) 1px, transparent 1px);
+  background-size:
+    calc(var(--celula) * 5) calc(var(--celula) * 5),
+    calc(var(--celula) * 5) calc(var(--celula) * 5),
+    var(--celula) var(--celula),
+    var(--celula) var(--celula);
+  background-position: -1px -1px;
+}
+
+.grade {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Camada que pulsa só quando algum motor está ligado */
+.grade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-image:
+    linear-gradient(var(--grade-forte) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grade-forte) 1px, transparent 1px);
+  background-size: calc(var(--celula) * 5) calc(var(--celula) * 5);
+  background-position: -1px -1px;
+}
+
+[data-movendo='sim'] .grade::after {
+  animation: pulso-grade 1.4s ease-in-out infinite;
+}
+
+@keyframes pulso-grade {
+  50% { opacity: 1; }
+}
+
+/* ---------- Marcas de cota nos cantos ---------- */
+.cartao::before,
+.cena-vista::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--canto), var(--canto)) left top / 12px 1px,
+    linear-gradient(var(--canto), var(--canto)) left top / 1px 12px,
+    linear-gradient(var(--canto), var(--canto)) right top / 12px 1px,
+    linear-gradient(var(--canto), var(--canto)) right top / 1px 12px,
+    linear-gradient(var(--canto), var(--canto)) left bottom / 12px 1px,
+    linear-gradient(var(--canto), var(--canto)) left bottom / 1px 12px,
+    linear-gradient(var(--canto), var(--canto)) right bottom / 12px 1px,
+    linear-gradient(var(--canto), var(--canto)) right bottom / 1px 12px;
+  background-repeat: no-repeat;
+}
+
+.cartao {
+  position: relative;
+  padding: var(--e-3) var(--e-4) var(--e-4);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--painel);
+}
+
+.cartao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  margin-bottom: var(--e-3);
+}
+
+.cartao h2 {
+  font-family: var(--fonte-titulo);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+
+/* ---------- Tela de carregamento ---------- */
+.carregando {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-4);
+  background-color: var(--fundo);
+  transition: opacity 400ms ease;
+}
+
+.carregando.saindo {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.carregando p {
+  font-family: var(--fonte-titulo);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: var(--tinta-2);
+}
+
+.logo {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.logo circle {
+  fill: var(--fundo);
+}
+
+.logo .logo-fina {
+  stroke: var(--a);
+  stroke-dasharray: 2 2.5;
+}
+
+.logo-grande {
+  width: 132px;
+  height: 132px;
+  stroke-width: 1.1;
+}
+
+.logo-grande path,
+.logo-grande circle {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: desenhar 700ms ease-out forwards;
+}
+
+.logo-grande :nth-child(2) { animation-delay: 120ms; }
+.logo-grande :nth-child(3) { animation-delay: 240ms; }
+.logo-grande :nth-child(4) { animation-delay: 360ms; }
+.logo-grande :nth-child(5) { animation-delay: 480ms; }
+.logo-grande :nth-child(6) { animation-delay: 560ms; }
+.logo-grande :nth-child(n + 7) { animation-delay: 640ms; }
+
+@keyframes desenhar {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- Topo ---------- */
+.topo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  min-height: var(--altura-topo);
+  padding: var(--e-2) var(--e-5);
+  border-bottom: 1px solid var(--linha-fraca);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.marca-texto {
+  display: flex;
+  flex-direction: column;
+}
+
+.marca-nome {
+  font-family: var(--fonte-titulo);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.marca-sub {
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.campo-ip {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.campo-ip input {
+  width: 9.5em;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: transparent;
+  font-family: var(--fonte-mono);
+  font-size: 14px;
+  color: var(--tinta);
+}
+
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 44px;
+  padding: 0 var(--e-2);
+  border: 0;
+  background: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.interruptor-trilho {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border: 1px solid var(--linha);
+  border-radius: 11px;
+  transition: background var(--transicao), border-color var(--transicao);
+}
+
+.interruptor-trilho::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tinta-2);
+  transition: transform var(--transicao), background var(--transicao);
+}
+
+.interruptor[aria-checked='true'] .interruptor-trilho {
+  background: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.interruptor[aria-checked='true'] .interruptor-trilho::after {
+  transform: translateX(18px);
+  background: var(--sobre-destaque);
+}
+
+.botao-icone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: none;
+  transition: background var(--transicao);
+}
+
+.botao-icone:hover {
+  background: var(--linha-fraca);
+}
+
+.botao-icone svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icone-som-on,
+[aria-pressed='true'] > .icone-som-off,
+.icone-sol,
+[data-tema='claro'] .icone-lua {
+  display: none;
+}
+
+[aria-pressed='true'] > .icone-som-on,
+[data-tema='claro'] .icone-sol {
+  display: block;
+}
+
+#btn-som[aria-pressed='true'] {
+  border-color: var(--destaque);
+  color: var(--destaque-texto);
+}
+
+.botao-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 44px;
+  padding: 0 var(--e-1);
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tinta);
+  text-decoration: underline;
+  text-decoration-color: var(--linha);
+  text-underline-offset: 4px;
+}
+
+.botao-texto:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Layout ---------- */
+.palco {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--e-5);
+  min-height: calc(100vh - var(--altura-topo));
+  min-height: calc(100dvh - var(--altura-topo));
+  padding: var(--e-4) var(--e-5) var(--e-5);
+}
+
+/* ---------- Cena 3D ---------- */
+.cena {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cena-cabecalho h1 {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2) var(--e-4);
+  margin-top: var(--e-1);
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.legenda-item::before,
+.amostra {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--cor);
+}
+
+.legenda-a { --cor: var(--a); }
+.legenda-b { --cor: var(--b); }
+
+.cena-vista {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  margin-top: var(--e-4);
+}
+
+#cena3d {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-mask-image: radial-gradient(ellipse 80% 84% at 50% 52%, #000 64%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 84% at 50% 52%, #000 64%, transparent 100%);
+}
+
+#cena3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#cena3d canvas:active {
+  cursor: grabbing;
+}
+
+.cena-rodape {
+  position: absolute;
+  left: var(--e-3);
+  right: var(--e-3);
+  bottom: var(--e-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  pointer-events: none;
+}
+
+.cena-rodape > * {
+  pointer-events: auto;
+}
+
+.dica {
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.cena-erro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--e-5);
+  text-align: center;
+  color: var(--tinta-2);
+}
+
+/* ---------- Controle ---------- */
+.controle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+  min-width: 0;
+}
+
+.controle:focus {
+  outline: none;
+}
+
+/* Status */
+.status-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+/* Parar tudo: o único botão vermelho cheio da tela */
+.btn.btn-parar-tudo {
+  min-height: 44px;
+  border-color: var(--perigo-fundo);
+  background: var(--perigo-fundo);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.btn.btn-parar-tudo:hover:not(:disabled) {
+  border-color: #fff;
+  background: #c62f25;
+}
+
+.btn.btn-parar-tudo:active {
+  background: #8f1d16;
+}
+
+.btn-parar-tudo kbd {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  padding: var(--e-2) var(--e-4);
+}
+
+.status-lista {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: var(--e-1) var(--e-6);
+}
+
+.status-item dt {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--tinta-2);
+}
+
+.status-item dd {
+  white-space: nowrap;
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.estado-esp::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: var(--tinta-2);
+}
+
+.estado-esp[data-estado='online'] { color: var(--ok); }
+.estado-esp[data-estado='online']::before { background: var(--ok); }
+.estado-esp[data-estado='offline'],
+.estado-esp[data-estado='lento'] { color: var(--perigo); }
+.estado-esp[data-estado='offline']::before,
+.estado-esp[data-estado='lento']::before { background: var(--perigo); }
+.estado-esp[data-estado='simulacao'] { color: var(--destaque-texto); }
+.estado-esp[data-estado='simulacao']::before { background: var(--destaque); }
+
+.aviso-offline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  border-radius: var(--raio);
+  background: var(--perigo-fundo);
+  color: #fff;
+  font-size: 15px;
+}
+
+.aviso-offline svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aviso-offline strong {
+  display: block;
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* Braços */
+.bracos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-3);
+}
+
+.braco[data-motor='aux'] { --cor: var(--a); }
+.braco[data-motor='braco'] { --cor: var(--b); }
+
+.braco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  transition: border-color var(--transicao);
+}
+
+.braco.movendo {
+  animation: tremor 90ms steps(2) infinite;
+}
+
+@keyframes tremor {
+  50% { transform: translateX(1px); }
+}
+
+.braco[data-limite] {
+  border-color: var(--destaque);
+}
+
+.braco-topo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-2);
+}
+
+.braco-topo .amostra {
+  align-self: center;
+  margin-right: 2px;
+}
+
+.braco-sub {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.braco-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+/* Manômetro */
+.manometro {
+  text-align: center;
+}
+
+.manometro-svg {
+  display: block;
+  width: 100%;
+  max-width: 215px;
+  margin: 0 auto;
+}
+
+.arco-fundo,
+.arco-limite,
+.arco-valor {
+  fill: none;
+  stroke-width: 9;
+}
+
+.arco-fundo { stroke: var(--linha-fraca); }
+.arco-limite { stroke: var(--destaque); opacity: 0.55; }
+.arco-valor { stroke: var(--cor); }
+
+.marca { stroke: var(--tinta-2); stroke-width: 1; }
+.marca-maior { stroke: var(--tinta); stroke-width: 1.6; }
+
+.escala {
+  fill: var(--tinta-2);
+  font-family: var(--fonte-titulo);
+  font-size: 12px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.ponteiro,
+.alvo-marca {
+  transform-box: view-box;
+  transform-origin: 100px 98px;
+}
+
+.ponteiro line {
+  stroke: var(--tinta);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.ponteiro circle {
+  fill: var(--fundo);
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
+
+.alvo-marca path {
+  fill: var(--destaque);
+}
+
+.manometro-leitura {
+  margin-top: -34px;
+  font-family: var(--fonte-titulo);
+  line-height: 1;
+}
+
+.manometro-valor {
+  font-size: 46px;
+  font-weight: 700;
+}
+
+.manometro-unidade {
+  margin-left: 2px;
+  font-size: 20px;
+  color: var(--tinta-2);
+}
+
+.manometro-rotulo {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--tinta-2);
+}
+
+/* Slider vertical de posição alvo */
+.alvo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-1);
+  font-size: 12px;
+  color: var(--tinta-2);
+}
+
+.alvo-slider {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 44px;
+  height: 160px;
+  margin: 0;
+  accent-color: var(--cor);
+  cursor: pointer;
+}
+
+.alvo output {
+  font-family: var(--fonte-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.limite {
+  padding: 6px 10px;
+  border-left: 3px solid var(--destaque);
+  background: var(--destaque-suave);
+  color: var(--destaque-texto);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Botões */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: 48px;
+  padding: 0 var(--e-3);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: transparent;
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background var(--transicao), color var(--transicao), border-color var(--transicao);
+}
+
+.btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--tinta);
+  background: var(--linha-fraca);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.braco-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-2);
+}
+
+.btn-motor {
+  min-height: 52px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-motor kbd {
+  margin-left: var(--e-1);
+}
+
+.btn-motor.ativo {
+  border-color: var(--destaque);
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.btn-motor.ativo kbd {
+  border-color: rgba(11, 31, 58, 0.35);
+  color: var(--sobre-destaque);
+}
+
+/* Ferramentas: posições, sequência, terminal */
+.ferramentas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--e-3);
+}
+
+.ferramentas-coluna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.posicoes-botoes,
+.sequencia-botoes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--e-2);
+}
+
+.btn-posicao {
+  flex-direction: column;
+  gap: 0;
+  min-height: 56px;
+  line-height: 1.1;
+}
+
+.btn-posicao small {
+  font-family: var(--fonte-texto);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.posicoes-editor {
+  margin-top: var(--e-3);
+  padding-top: var(--e-3);
+  border-top: 1px dashed var(--linha-fraca);
+  font-size: 14px;
+}
+
+.posicoes-editor table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.posicoes-editor th {
+  padding: 2px 6px 2px 0;
+  font-weight: 500;
+  text-align: left;
+  color: var(--tinta-2);
+  font-size: 12px;
+}
+
+.posicoes-editor tbody th {
+  font-size: 14px;
+  color: var(--tinta);
+}
+
+.posicoes-editor td {
+  padding: 3px 6px 3px 0;
+}
+
+.posicoes-editor input {
+  width: 4.5em;
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+.calibracao {
+  margin: var(--e-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.calibracao legend {
+  margin-bottom: var(--e-1);
+  padding: 0;
+  font-weight: 600;
+}
+
+.calibracao input {
+  width: 5em;
+}
+
+.nota {
+  margin-top: var(--e-2);
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.seq-info {
+  font-size: 13px;
+  color: var(--tinta-2);
+}
+
+.sequencia-botoes svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+#btn-gravar[aria-pressed='true'] {
+  border-color: var(--perigo);
+  color: var(--perigo);
+}
+
+.sequencia[data-gravando='sim'] .seq-info {
+  color: var(--perigo);
+}
+
+/* Terminal */
+.terminal {
+  display: flex;
+  flex-direction: column;
+}
+
+.terminal-linhas {
+  flex: 1;
+  min-height: calc(8 * 20px + 20px);
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border: 1px solid var(--linha-fraca);
+  border-radius: 2px;
+  background: var(--terminal-fundo);
+  font-family: var(--fonte-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  overflow: hidden;
+}
+
+.terminal-linhas li {
+  display: grid;
+  grid-template-columns: 62px 28px minmax(0, 1fr) auto 50px;
+  gap: var(--e-2);
+  white-space: nowrap;
+}
+
+.terminal-linhas li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+
+.terminal-linhas .linha-sistema {
+  grid-template-columns: 62px minmax(0, 1fr);
+  white-space: normal;
+  color: var(--tinta-2);
+}
+
+.t-hora,
+.t-ms {
+  color: var(--tinta-2);
+}
+
+.t-metodo {
+  color: var(--tinta-2);
+}
+
+.t-ms {
+  text-align: right;
+}
+
+[data-fase='ok'] .t-resultado { color: var(--ok); }
+[data-fase='falha'] .t-resultado { color: var(--perigo); }
+[data-fase='lento'] .t-resultado,
+[data-fase='simulacao'] .t-resultado { color: var(--destaque-texto); }
+[data-fase='enviado'] .t-resultado { color: var(--tinta-2); }
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--e-2);
+  font-size: 12px;
+  color: var(--tinta-2);
+}
+
+/* ---------- Responsivo ---------- */
+/* Tablet em paisagem (1024–1180px): prioridade do layout */
+@media (max-width: 1180px) {
+  .palco {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    gap: var(--e-4);
+    padding: var(--e-3) var(--e-4) var(--e-4);
+  }
+
+  .topo {
+    padding: var(--e-2) var(--e-4);
+  }
+
+  .status-lista {
+    gap: var(--e-1) var(--e-5);
+  }
+
+  .status-acoes kbd {
+    display: none;
+  }
+
+  .alvo-slider {
+    height: 140px;
+  }
+
+  .cena-vista {
+    min-height: 360px;
+  }
+}
+
+/* Tablet em retrato e telas menores: controle primeiro, 3D depois */
+@media (max-width: 900px) {
+  .palco {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .controle {
+    order: -1;
+  }
+
+  .cena-vista {
+    flex: none;
+    height: 56vh;
+  }
+
+  .campo-ip label {
+    display: none;
+  }
+}
+
+/* Abas: só existem no celular */
+.abas {
+  display: none;
+}
+
+/* Celular: uma seção por vez, escolhida na barra de abas embaixo */
+@media (max-width: 640px) {
+  :root {
+    --altura-topo: auto;
+    --altura-abas: 64px;
+  }
+
+  body {
+    font-size: 14px;
+    padding-bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom));
+  }
+
+  /* Parar tudo vira a 4ª célula da barra de abas: sempre à mão, em qualquer aba */
+  .btn.btn-parar-tudo {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: 21;
+    flex-direction: column;
+    gap: 2px;
+    width: 25%;
+    height: calc(var(--altura-abas) + env(safe-area-inset-bottom));
+    min-height: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+    font-size: 15px;
+    white-space: normal;
+    line-height: 1;
+  }
+
+  .btn-parar-tudo svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .btn-parar-tudo kbd {
+    display: none;
+  }
+
+  /* Topo compacto: marca numa linha, IP + ações na outra */
+  .topo {
+    flex-wrap: wrap;
+    gap: var(--e-2);
+    padding: var(--e-2) var(--e-3);
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .marca-nome {
+    font-size: 21px;
+  }
+
+  .marca-sub {
+    display: none;
+  }
+
+  .topo-acoes {
+    width: 100%;
+    gap: var(--e-2);
+  }
+
+  .campo-ip {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .campo-ip input {
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .interruptor {
+    padding: 0;
+    gap: 6px;
+  }
+
+  .interruptor-texto {
+    font-size: 13px;
+  }
+
+  /* Sem camada própria: o Parar tudo (dentro do palco) precisa ficar acima da barra de abas */
+  .palco {
+    z-index: auto;
+    gap: var(--e-3);
+    min-height: 0;
+    padding: var(--e-3) var(--e-2);
+  }
+
+  .controle {
+    gap: var(--e-2);
+  }
+
+  /* Status numa linha: conexão e latência (o estado de cada braço já aparece no card dele) */
+  .status {
+    flex-wrap: wrap;
+    gap: var(--e-1) var(--e-4);
+    padding: var(--e-2) var(--e-3);
+  }
+
+  .status-lista {
+    grid-template-columns: auto auto;
+    gap: var(--e-4);
+  }
+
+  .status-item:nth-child(n + 3) {
+    display: none;
+  }
+
+  .status {
+    flex-wrap: nowrap;
+  }
+
+  .status-item dd {
+    font-size: 17px;
+  }
+
+  .aviso-offline {
+    padding: var(--e-2) var(--e-3);
+    font-size: 13px;
+  }
+
+  .aviso-offline strong {
+    font-size: 16px;
+  }
+
+  /* Cards dos braços compactos: os dois cabem na tela sem rolar muito */
+  .bracos,
+  .ferramentas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-2);
+  }
+
+  .cartao {
+    padding: var(--e-2) var(--e-3) var(--e-3);
+  }
+
+  .cartao h2 {
+    font-size: 19px;
+  }
+
+  .braco {
+    gap: 6px;
+  }
+
+  .braco-corpo {
+    gap: var(--e-2);
+  }
+
+  .manometro-svg {
+    max-width: 168px;
+  }
+
+  .manometro-leitura {
+    margin-top: -28px;
+  }
+
+  .manometro-valor {
+    font-size: 36px;
+  }
+
+  .manometro-unidade {
+    font-size: 16px;
+  }
+
+  .manometro-rotulo {
+    display: none;
+  }
+
+  .alvo-slider {
+    height: 112px;
+  }
+
+  .btn-motor {
+    min-height: 54px;
+  }
+
+  .limite {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+
+  /* Terminal */
+  .terminal-linhas {
+    min-height: 0;
+  }
+
+  .terminal-linhas li {
+    grid-template-columns: 58px minmax(0, 1fr) auto 48px;
+  }
+
+  .t-metodo {
+    display: none;
+  }
+
+  /* Modelo 3D ocupa a tela toda da aba */
+  .cena-vista {
+    flex: none;
+    height: calc(100dvh - 250px);
+    min-height: 320px;
+  }
+
+  .dica {
+    display: none;
+  }
+
+  .cena-rodape {
+    justify-content: flex-end;
+  }
+
+  /* Seções por aba */
+  [data-aba='controle'] .cena,
+  [data-aba='controle'] .ferramentas,
+  [data-aba='cena'] .controle > :not(.status),
+  [data-aba='ferramentas'] .cena,
+  [data-aba='ferramentas'] .bracos {
+    display: none;
+  }
+
+  [data-aba='cena'] .controle {
+    display: contents;
+  }
+
+  /* Fora da aba Controle, o status some mas o Parar tudo (fixo, dentro dele) continua visível */
+  [data-aba='cena'] .status,
+  [data-aba='ferramentas'] .status {
+    position: absolute;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  [data-aba='cena'] .status::before,
+  [data-aba='ferramentas'] .status::before,
+  [data-aba='cena'] .status-lista,
+  [data-aba='ferramentas'] .status-lista,
+  [data-aba='cena'] #btn-centralizar,
+  [data-aba='ferramentas'] #btn-centralizar {
+    display: none;
+  }
+
+  .abas {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding-right: 25%;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--linha);
+    background: var(--fundo);
+  }
+
+  .aba {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: var(--altura-abas);
+    border: 0;
+    border-top: 2px solid transparent;
+    background: none;
+    font-family: var(--fonte-titulo);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--tinta-2);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .aba svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .aba[aria-current='true'] {
+    border-top-color: var(--destaque);
+    color: var(--tinta);
+  }
+
+  /* Motor ligado: a aba Controle avisa mesmo quando outra está aberta */
+  [data-movendo='sim'] .aba[data-aba='controle'] {
+    color: var(--destaque-texto);
+  }
+}
+
+/* Celulares bem estreitos */
+@media (max-width: 360px) {
+  .interruptor-texto {
+    display: none;
+  }
+
+  .braco-sub {
+    display: none;
+  }
+}
+
+/* Telas de toque não têm teclado físico: esconde atalhos */
+@media (hover: none) {
+  kbd,
+  .atalhos {
+    display: none;
+  }
+}
+
+/* Movimento reduzido: sem tremor, sem pulso da grade e sem desenho animado na abertura */
+@media (prefers-reduced-motion: reduce) {
+  .braco.movendo,
+  [data-movendo='sim'] .grade::after {
+    animation: none;
+  }
+
+  .logo-grande path,
+  .logo-grande circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .carregando,
+  .interruptor-trilho,
+  .interruptor-trilho::after,
+  .btn {
+    transition: none;
+  }
+}

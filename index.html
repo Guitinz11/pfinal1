@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro" data-conexao="ligada">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hydro-Crane · Controle da garra hidráulica</title>
+  <meta name="description" content="Controle da garra hidráulica de papelão com ESP32: dois braços motorizados, modelo 3D com cotas, posições salvas e gravação de sequências.">
+  <meta name="theme-color" content="#0b1f3a">
+
+  <!-- Aplica o tema salvo antes de desenhar a página. Padrão: escuro (blueprint). -->
+  <script>
+    (function () {
+      var salvo = localStorage.getItem('hydro-theme');
+      document.documentElement.dataset.tema = salvo === 'light' ? 'claro' : 'escuro';
+    })();
+  </script>
+
+  <!-- Tudo é local (fontes e Three.js): o site funciona no Wi-Fi do ESP32, sem internet. -->
+  <link rel="stylesheet" href="css/fontes.css">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-aba="controle">
+  <div class="grade" aria-hidden="true"></div>
+
+  <!-- Tela de carregamento: a garra se desenha enquanto o 3D monta -->
+  <div id="carregando" class="carregando" aria-hidden="true">
+    <svg class="logo logo-grande" viewBox="0 0 40 40">
+      <path d="M6 35h18M9 35v-4h12v4" />
+      <path d="M15 31V17" />
+      <path d="M15 17l10-8" />
+      <path d="M25 9l6 7" />
+      <path d="M31 16v3m-3 3 3-3 3 3m-6 0v3m6-3v3" />
+      <path class="logo-fina" d="M17 28l7-9" />
+      <circle cx="15" cy="17" r="1.8" />
+      <circle cx="25" cy="9" r="1.8" />
+    </svg>
+    <p>Montando a garra…</p>
+  </div>
+
+  <a class="pular" href="#controle">Pular para o controle</a>
+
+  <header class="topo">
+    <a class="marca" href="#" aria-label="Hydro-Crane, início">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M6 35h18M9 35v-4h12v4" />
+        <path d="M15 31V17" />
+        <path d="M15 17l10-8" />
+        <path d="M25 9l6 7" />
+        <path d="M31 16v3m-3 3 3-3 3 3m-6 0v3m6-3v3" />
+        <path class="logo-fina" d="M17 28l7-9" />
+        <circle cx="15" cy="17" r="1.8" />
+        <circle cx="25" cy="9" r="1.8" />
+      </svg>
+      <span class="marca-texto">
+        <span class="marca-nome">Hydro-Crane</span>
+        <span class="marca-sub">Garra hidráulica · ESP32</span>
+      </span>
+    </a>
+
+    <div class="topo-acoes">
+      <div class="campo-ip">
+        <label for="esp-ip">IP do ESP32</label>
+        <input id="esp-ip" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="192.168.4.1">
+      </div>
+
+      <button id="btn-wifi" class="interruptor" type="button" role="switch" aria-checked="true">
+        <span class="interruptor-trilho" aria-hidden="true"></span>
+        <span class="interruptor-texto">Enviar ao ESP32</span>
+      </button>
+
+      <button id="btn-som" class="botao-icone" type="button" aria-pressed="false" aria-label="Sons ligados">
+        <svg class="icone-som-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+        <svg class="icone-som-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5m0-5-5 5" /></svg>
+      </button>
+
+      <button id="theme-toggle" class="botao-icone" type="button" aria-label="Ativar tema claro">
+        <svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+        <svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="palco">
+    <!-- MODELO 3D -->
+    <section class="cena" aria-labelledby="titulo-cena">
+      <div class="cena-cabecalho">
+        <h1 id="titulo-cena">Garra hidráulica de papelão</h1>
+        <p class="legenda">
+          <span class="legenda-item legenda-a">Braço auxiliar · motor A</span>
+          <span class="legenda-item legenda-b">Braço da garra · motor B</span>
+        </p>
+      </div>
+
+      <div class="cena-vista">
+        <div id="cena3d"></div>
+        <div class="cena-rodape">
+          <span class="dica">Arraste para girar · role para aproximar</span>
+          <button id="btn-vista" class="botao-texto" type="button">Resetar vista</button>
+        </div>
+        <div id="cena3d-erro" class="cena-erro" hidden>Não foi possível carregar o modelo 3D. Verifique a conexão com a internet e recarregue a página.</div>
+      </div>
+    </section>
+
+    <!-- CONTROLE -->
+    <section id="controle" class="controle" aria-label="Controle da garra" tabindex="-1">
+      <!-- Painel de status -->
+      <div class="status cartao">
+        <dl class="status-lista">
+          <div class="status-item">
+            <dt>ESP32</dt>
+            <dd><span id="st-esp" class="estado-esp" data-estado="aguardando">Aguardando</span></dd>
+          </div>
+          <div class="status-item">
+            <dt>Latência</dt>
+            <dd><span id="st-latencia" class="numero">—</span></dd>
+          </div>
+          <div class="status-item">
+            <dt>Braço auxiliar</dt>
+            <dd id="st-aux">Parado</dd>
+          </div>
+          <div class="status-item">
+            <dt>Braço da garra</dt>
+            <dd id="st-braco">Parado</dd>
+          </div>
+        </dl>
+        <div class="status-acoes">
+          <button id="btn-centralizar" class="botao-texto" type="button" title="Marca os dois braços como 50% sem mover os motores">
+            Centralizar <kbd>C</kbd>
+          </button>
+          <button id="btn-parar-tudo" class="btn btn-parar-tudo" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z" /><path d="M9 12h6" /></svg>
+            Parar tudo <kbd>Esc</kbd>
+          </button>
+        </div>
+      </div>
+
+      <div id="aviso-offline" class="aviso-offline" role="alert" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5" /></svg>
+        <div>
+          <strong>ESP32 sem resposta em <span id="aviso-ip">192.168.4.1</span>.</strong>
+          <span>Confira se a garra está ligada e se este aparelho está no Wi-Fi dela. Os comandos continuam sendo enviados.</span>
+        </div>
+      </div>
+
+      <!-- Braços -->
+      <div class="bracos">
+        <section class="braco cartao" data-motor="aux" aria-labelledby="titulo-aux">
+          <header class="braco-topo">
+            <span class="amostra" aria-hidden="true"></span>
+            <h2 id="titulo-aux">Braço auxiliar</h2>
+            <span class="braco-sub">Motor A · seringa 1</span>
+          </header>
+
+          <div class="braco-corpo">
+            <div class="manometro">
+              <svg class="manometro-svg" viewBox="0 0 200 150" aria-hidden="true"></svg>
+              <p class="manometro-leitura">
+                <output id="val-aux" class="manometro-valor">50</output><span class="manometro-unidade">%</span>
+              </p>
+              <p class="manometro-rotulo">curso estimado</p>
+            </div>
+
+            <div class="alvo">
+              <label for="alvo-aux">Alvo</label>
+              <input id="alvo-aux" class="alvo-slider" type="range" min="0" max="100" step="1" value="50" data-motor="aux">
+              <output id="alvo-aux-valor" for="alvo-aux" class="numero">50%</output>
+            </div>
+          </div>
+
+          <p id="limite-aux" class="limite" role="status" hidden></p>
+
+          <div class="braco-botoes">
+            <button id="btn-aux_subir" class="btn btn-motor" type="button" data-cmd="aux_subir">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+              Subir <kbd>W</kbd>
+            </button>
+            <button id="btn-aux_descer" class="btn btn-motor" type="button" data-cmd="aux_descer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
+              Descer <kbd>S</kbd>
+            </button>
+          </div>
+        </section>
+
+        <section class="braco cartao" data-motor="braco" aria-labelledby="titulo-braco">
+          <header class="braco-topo">
+            <span class="amostra" aria-hidden="true"></span>
+            <h2 id="titulo-braco">Braço da garra</h2>
+            <span class="braco-sub">Motor B · seringa 2</span>
+          </header>
+
+          <div class="braco-corpo">
+            <div class="manometro">
+              <svg class="manometro-svg" viewBox="0 0 200 150" aria-hidden="true"></svg>
+              <p class="manometro-leitura">
+                <output id="val-braco" class="manometro-valor">50</output><span class="manometro-unidade">%</span>
+              </p>
+              <p class="manometro-rotulo">curso estimado</p>
+            </div>
+
+            <div class="alvo">
+              <label for="alvo-braco">Alvo</label>
+              <input id="alvo-braco" class="alvo-slider" type="range" min="0" max="100" step="1" value="50" data-motor="braco">
+              <output id="alvo-braco-valor" for="alvo-braco" class="numero">50%</output>
+            </div>
+          </div>
+
+          <p id="limite-braco" class="limite" role="status" hidden></p>
+
+          <div class="braco-botoes">
+            <button id="btn-braco_subir" class="btn btn-motor" type="button" data-cmd="braco_subir">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+              Subir <kbd>↑</kbd>
+            </button>
+            <button id="btn-braco_descer" class="btn btn-motor" type="button" data-cmd="braco_descer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
+              Descer <kbd>↓</kbd>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Posições, sequência e terminal -->
+      <div class="ferramentas">
+        <div class="ferramentas-coluna">
+          <section class="cartao posicoes" aria-labelledby="titulo-posicoes">
+            <header class="cartao-topo">
+              <h2 id="titulo-posicoes">Posições</h2>
+              <button id="btn-editar-pos" class="botao-texto" type="button" aria-expanded="false" aria-controls="posicoes-editor">Editar</button>
+            </header>
+            <div class="posicoes-botoes">
+              <button class="btn btn-posicao" type="button" data-pos="pegar">Pegar <small id="pos-desc-pegar"></small></button>
+              <button class="btn btn-posicao" type="button" data-pos="soltar">Soltar <small id="pos-desc-soltar"></small></button>
+              <button class="btn btn-posicao" type="button" data-pos="recolher">Recolher <small id="pos-desc-recolher"></small></button>
+            </div>
+            <div id="posicoes-editor" class="posicoes-editor" hidden>
+              <table>
+                <thead>
+                  <tr><th scope="col">Posição</th><th scope="col">Auxiliar %</th><th scope="col">Garra %</th><th scope="col"><span class="sr">Ação</span></th></tr>
+                </thead>
+                <tbody id="posicoes-tabela"></tbody>
+              </table>
+              <fieldset class="calibracao">
+                <legend>Tempo de ponta a ponta, em segundos</legend>
+                <table>
+                  <thead>
+                    <tr><th scope="col">Motor</th><th scope="col">Subir (0→100%)</th><th scope="col">Descer (100→0%)</th></tr>
+                  </thead>
+                  <tbody id="calibracao-tabela"></tbody>
+                </table>
+              </fieldset>
+              <p class="nota">A posição é calculada pelo tempo de motor ligado. Cronometre cada seringa indo de uma ponta à outra e anote aqui: assim os % batem com a garra real.</p>
+            </div>
+          </section>
+
+          <section class="cartao sequencia" aria-labelledby="titulo-sequencia">
+            <header class="cartao-topo">
+              <h2 id="titulo-sequencia">Sequência</h2>
+              <span id="seq-info" class="seq-info">Nenhuma gravada</span>
+            </header>
+            <div class="sequencia-botoes">
+              <button id="btn-gravar" class="btn" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" /></svg>Gravar
+              </button>
+              <button id="btn-reproduzir" class="btn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>Reproduzir
+              </button>
+              <button id="btn-parar-seq" class="btn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" /></svg>Parar
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <section class="cartao terminal" aria-labelledby="titulo-terminal">
+          <header class="cartao-topo">
+            <h2 id="titulo-terminal">Terminal HTTP</h2>
+            <button id="btn-limpar" class="botao-texto" type="button">Limpar</button>
+          </header>
+          <ol id="log-box" class="terminal-linhas"></ol>
+          <p class="atalhos">Atalhos: <kbd>W</kbd><kbd>S</kbd> braço auxiliar · <kbd>↑</kbd><kbd>↓</kbd> braço da garra · <kbd>C</kbd> centralizar · <kbd>Esc</kbd> parar tudo</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Abas do celular: no computador e no tablet tudo aparece junto -->
+  <nav class="abas" aria-label="Seções do controle">
+    <button class="aba" type="button" data-aba="controle" aria-current="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6M14 15h6" /></svg>
+      Controle
+    </button>
+    <button class="aba" type="button" data-aba="cena" aria-current="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v18M4 7.5l8 4.5 8-4.5" /></svg>
+      Modelo 3D
+    </button>
+    <button class="aba" type="button" data-aba="ferramentas" aria-current="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+      Ferramentas
+    </button>
+  </nav>
+
+  <script src="js/esp32.js"></script>
+  <script src="js/sons.js"></script>
+  <script src="js/app.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/cena3d.js"></script>
+</body>
+</html>
