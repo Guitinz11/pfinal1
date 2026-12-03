@@ -46,11 +46,13 @@
   function vistaInicial() {
     const aspecto = (host.clientWidth || 1) / (host.clientHeight || 1);
     const retrato = aspecto < 1;
-    const afastar = retrato ? 0.75 / aspecto : 1;
+    const miniatura = aspecto > 2;   // miniatura larga e baixa (celular): modelo inteiro, centralizado
+    const afastar = retrato ? 0.75 / aspecto : miniatura ? 0.98 : 1;
     // No desktop o alvo fica à esquerda (o modelo aparece à direita, longe do título);
     // em retrato o alvo vai para o centro do modelo.
     const alvo = ALVO.clone();
     if (retrato) alvo.set(9, 11, 4);
+    if (miniatura) alvo.set(7, 17, 5);
     camera.position.copy(CAM_INICIAL).sub(ALVO).multiplyScalar(afastar).add(alvo);
     controls.target.copy(alvo);
   }
@@ -362,8 +364,9 @@
   const mestra2 = criarMestra(0.5, atuador2, 12);
 
   // ---------- Mangueiras ----------
-  // A textura tem faixas claras; deslocá-la mostra o fluido andando pelo tubo.
-  function texturaFluxo(cor) {
+  // Parada, a mangueira tem cor lisa. Com o motor ligado ganha faixas claras;
+  // deslocá-las mostra o fluido andando pelo tubo.
+  function texturaFluxo(cor, listras = true) {
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 8;
@@ -371,7 +374,7 @@
     g.fillStyle = '#' + cor.getHexString();
     g.fillRect(0, 0, 128, 8);
     g.fillStyle = 'rgba(255,255,255,0.55)';
-    for (let x = 0; x < 128; x += 32) g.fillRect(x, 0, 9, 8);
+    if (listras) for (let x = 0; x < 128; x += 32) g.fillRect(x, 0, 9, 8);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
@@ -379,13 +382,15 @@
   }
 
   const mangueiras = [[atuador1, mestra1, 'aux'], [atuador2, mestra2, 'braco']].map(([escrava, mestra, motor]) => {
+    const lisa = texturaFluxo(tema[escrava.cor], false);
+    const listras = texturaFluxo(tema[escrava.cor]);
     const mat = new THREE.MeshStandardMaterial({
-      map: texturaFluxo(tema[escrava.cor]), transparent: true, opacity: 0.8,
+      map: lisa, transparent: true, opacity: 0.8,
       roughness: 0.3, depthWrite: false
     });
     const m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
     scene.add(m);
-    return { m, escrava, mestra, motor, cabecaAnterior: escrava.cabeca, sentido: 0 };
+    return { m, lisa, listras, escrava, mestra, motor, cabecaAnterior: escrava.cabeca, sentido: 0 };
   });
 
   // Medidas da caixa da base (13 x 4 x 13, centrada na origem).
@@ -411,7 +416,7 @@
       const curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
       h.m.geometry.dispose();
       h.m.geometry = new THREE.TubeGeometry(curva, 90, 0.18, 8);
-      h.m.material.map.repeat.set(curva.getLength() / 1.6, 1);
+      h.listras.repeat.set(curva.getLength() / 1.6, 1);
       // O tubo começa na seringa do braço (u = 0). Fluido indo para ela quando o êmbolo avança.
       const delta = h.escrava.cabeca - h.cabecaAnterior;
       if (Math.abs(delta) > 1e-4) h.sentido = Math.sign(delta);
@@ -428,13 +433,15 @@
       }
     }
     for (const h of mangueiras) {
-      const repetir = h.m.material.map.repeat.clone();
-      const deslocar = h.m.material.map.offset.clone();
-      h.m.material.map.dispose();
-      h.m.material.map = texturaFluxo(tema[h.escrava.cor]);
-      h.m.material.map.repeat.copy(repetir);
-      h.m.material.map.offset.copy(deslocar);
-      h.m.material.needsUpdate = true;
+      const usandoListras = h.m.material.map === h.listras;
+      const nova = texturaFluxo(tema[h.escrava.cor]);
+      nova.repeat.copy(h.listras.repeat);
+      nova.offset.copy(h.listras.offset);
+      h.listras.dispose();
+      h.lisa.dispose();
+      h.listras = nova;
+      h.lisa = texturaFluxo(tema[h.escrava.cor], false);
+      h.m.material.map = usandoListras ? h.listras : h.lisa;
     }
   }
   new MutationObserver(aplicarTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
@@ -508,7 +515,9 @@
     mestra2.motor.material.emissiveIntensity = ativo.startsWith('braco') ? 0.5 : 0;
     // Fluxo no tubo só enquanto o motor daquele braço está ligado, no sentido do movimento.
     for (const h of mangueiras) {
-      if (ativo.startsWith(h.motor)) h.m.material.map.offset.x += h.sentido * dt * 2.2;
+      const ligado = ativo.startsWith(h.motor);
+      h.m.material.map = ligado ? h.listras : h.lisa;
+      if (ligado) h.listras.offset.x += h.sentido * dt * 2.2;
     }
     controls.update();
     renderer.render(scene, camera);

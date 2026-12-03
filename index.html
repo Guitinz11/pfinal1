@@ -114,22 +114,14 @@
             <dt>Latência</dt>
             <dd><span id="st-latencia" class="numero">—</span></dd>
           </div>
-          <div class="status-item">
-            <dt>Braço auxiliar</dt>
-            <dd id="st-aux">Parado</dd>
-          </div>
-          <div class="status-item">
-            <dt>Braço da garra</dt>
-            <dd id="st-braco">Parado</dd>
-          </div>
         </dl>
         <div class="status-acoes">
-          <button id="btn-centralizar" class="botao-texto" type="button" title="Marca os dois braços como 50% sem mover os motores">
-            Centralizar <kbd>C</kbd>
+          <button id="btn-centralizar" class="botao-texto" type="button" title="Marca os dois braços como 50% sem mover os motores (atalho C)" aria-keyshortcuts="C">
+            Centralizar
           </button>
-          <button id="btn-parar-tudo" class="btn btn-parar-tudo" type="button">
+          <button id="btn-parar-tudo" class="btn btn-parar-tudo" type="button" title="Atalho: Esc" aria-keyshortcuts="Escape">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z" /><path d="M9 12h6" /></svg>
-            Parar tudo <kbd>Esc</kbd>
+            Parar tudo
           </button>
         </div>
       </div>
@@ -148,7 +140,7 @@
           <header class="braco-topo">
             <span class="amostra" aria-hidden="true"></span>
             <h2 id="titulo-aux">Braço auxiliar</h2>
-            <span class="braco-sub">Motor A · seringa 1</span>
+            <span id="st-aux" class="braco-estado" role="status">Parado</span>
           </header>
 
           <div class="braco-corpo">
@@ -157,7 +149,6 @@
               <p class="manometro-leitura">
                 <output id="val-aux" class="manometro-valor">50</output><span class="manometro-unidade">%</span>
               </p>
-              <p class="manometro-rotulo">curso estimado</p>
             </div>
 
             <div class="alvo">
@@ -170,13 +161,13 @@
           <p id="limite-aux" class="limite" role="status" hidden></p>
 
           <div class="braco-botoes">
-            <button id="btn-aux_subir" class="btn btn-motor" type="button" data-cmd="aux_subir">
+            <button id="btn-aux_subir" class="btn btn-motor" type="button" data-cmd="aux_subir" title="Atalho: W" aria-keyshortcuts="W">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
-              Subir <kbd>W</kbd>
+              Subir
             </button>
-            <button id="btn-aux_descer" class="btn btn-motor" type="button" data-cmd="aux_descer">
+            <button id="btn-aux_descer" class="btn btn-motor" type="button" data-cmd="aux_descer" title="Atalho: S" aria-keyshortcuts="S">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
-              Descer <kbd>S</kbd>
+              Descer
             </button>
           </div>
         </section>
@@ -185,7 +176,7 @@
           <header class="braco-topo">
             <span class="amostra" aria-hidden="true"></span>
             <h2 id="titulo-braco">Braço da garra</h2>
-            <span class="braco-sub">Motor B · seringa 2</span>
+            <span id="st-braco" class="braco-estado" role="status">Parado</span>
           </header>
 
           <div class="braco-corpo">
@@ -194,7 +185,6 @@
               <p class="manometro-leitura">
                 <output id="val-braco" class="manometro-valor">50</output><span class="manometro-unidade">%</span>
               </p>
-              <p class="manometro-rotulo">curso estimado</p>
             </div>
 
             <div class="alvo">
@@ -207,13 +197,13 @@
           <p id="limite-braco" class="limite" role="status" hidden></p>
 
           <div class="braco-botoes">
-            <button id="btn-braco_subir" class="btn btn-motor" type="button" data-cmd="braco_subir">
+            <button id="btn-braco_subir" class="btn btn-motor" type="button" data-cmd="braco_subir" title="Atalho: seta para cima" aria-keyshortcuts="ArrowUp">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
-              Subir <kbd>↑</kbd>
+              Subir
             </button>
-            <button id="btn-braco_descer" class="btn btn-motor" type="button" data-cmd="braco_descer">
+            <button id="btn-braco_descer" class="btn btn-motor" type="button" data-cmd="braco_descer" title="Atalho: seta para baixo" aria-keyshortcuts="ArrowDown">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" /></svg>
-              Descer <kbd>↓</kbd>
+              Descer
             </button>
           </div>
         </section>
@@ -228,9 +218,9 @@
               <button id="btn-editar-pos" class="botao-texto" type="button" aria-expanded="false" aria-controls="posicoes-editor">Editar</button>
             </header>
             <div class="posicoes-botoes">
-              <button class="btn btn-posicao" type="button" data-pos="pegar">Pegar <small id="pos-desc-pegar"></small></button>
-              <button class="btn btn-posicao" type="button" data-pos="soltar">Soltar <small id="pos-desc-soltar"></small></button>
-              <button class="btn btn-posicao" type="button" data-pos="recolher">Recolher <small id="pos-desc-recolher"></small></button>
+              <button class="btn btn-posicao" type="button" data-pos="pegar">Pegar</button>
+              <button class="btn btn-posicao" type="button" data-pos="soltar">Soltar</button>
+              <button class="btn btn-posicao" type="button" data-pos="recolher">Recolher</button>
             </div>
             <div id="posicoes-editor" class="posicoes-editor" hidden>
               <table>
@@ -277,7 +267,7 @@
             <button id="btn-limpar" class="botao-texto" type="button">Limpar</button>
           </header>
           <ol id="log-box" class="terminal-linhas"></ol>
-          <p class="atalhos">Atalhos: <kbd>W</kbd><kbd>S</kbd> braço auxiliar · <kbd>↑</kbd><kbd>↓</kbd> braço da garra · <kbd>C</kbd> centralizar · <kbd>Esc</kbd> parar tudo</p>
+          <p class="atalhos">Teclado: <kbd>W</kbd><kbd>S</kbd> auxiliar · <kbd>↑</kbd><kbd>↓</kbd> garra · <kbd>C</kbd> centralizar · <kbd>Esc</kbd> parar tudo</p>
         </section>
       </div>
     </section>
@@ -288,10 +278,6 @@
     <button class="aba" type="button" data-aba="controle" aria-current="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M4 8h6M14 15h6" /></svg>
       Controle
-    </button>
-    <button class="aba" type="button" data-aba="cena" aria-current="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v18M4 7.5l8 4.5 8-4.5" /></svg>
-      Modelo 3D
     </button>
     <button class="aba" type="button" data-aba="ferramentas" aria-current="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>

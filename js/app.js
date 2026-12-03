@@ -278,8 +278,8 @@ function montarManometro(svg) {
   const [x1, y1] = pontoNoArco(ARCO.fim, ARCO.r);
   const arco = `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${ARCO.r} ${ARCO.r} 0 1 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
   let marcas = '';
-  for (let v = 0; v <= 100; v += 5) {
-    const maior = v % 10 === 0;
+  for (let v = 0; v <= 100; v += 10) {
+    const maior = v % 50 === 0;
     const [a1, b1] = pontoNoArco(anguloDe(v), ARCO.r - 7);
     const [a2, b2] = pontoNoArco(anguloDe(v), ARCO.r - (maior ? 16 : 11));
     marcas += `<line class="${maior ? 'marca-maior' : 'marca'}" x1="${a1.toFixed(1)}" y1="${b1.toFixed(1)}" x2="${a2.toFixed(1)}" y2="${b2.toFixed(1)}"/>`;
@@ -332,6 +332,7 @@ function atualizarEstados() {
     const card = document.querySelector(`.braco[data-motor="${motor}"]`);
     const movendo = !!(sim.ativo && sim.ativo.startsWith(motor));
     card.classList.toggle('movendo', movendo);
+    $(`st-${motor}`).dataset.movendo = movendo ? 'sim' : 'nao';
     document.querySelectorAll(`.btn-motor[data-cmd^="${motor}_"]`).forEach((b) => {
       b.classList.toggle('ativo', b.dataset.cmd === sim.ativo);
     });
@@ -353,8 +354,8 @@ function atualizarLimites() {
     else delete card.dataset.limite;
     aviso.hidden = !limite;
     aviso.textContent = limite === 'max'
-      ? 'Fim de curso: seringa toda estendida (100%). Só é possível descer.'
-      : limite === 'min' ? 'Fim de curso: seringa toda recolhida (0%). Só é possível subir.' : '';
+      ? 'No limite de 100%: só é possível descer.'
+      : limite === 'min' ? 'No limite de 0%: só é possível subir.' : '';
     $(`btn-${motor}_subir`).disabled = limite === 'max';
     $(`btn-${motor}_descer`).disabled = limite === 'min';
     atualizarEstados();
@@ -461,7 +462,8 @@ window.addEventListener('hydro:requisicao', (e) => {
 function descreverPosicoes() {
   for (const nome of Object.keys(NOMES_POSICOES)) {
     const p = config.posicoes[nome];
-    $(`pos-desc-${nome}`).textContent = `${p.aux}% · ${p.braco}%`;
+    const btn = document.querySelector(`.btn-posicao[data-pos="${nome}"]`);
+    btn.title = `Auxiliar ${p.aux}% · garra ${p.braco}%`;
   }
 }
 

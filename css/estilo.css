@@ -219,7 +219,6 @@ kbd {
 }
 
 /* ---------- Marcas de cota nos cantos ---------- */
-.cartao::before,
 .cena-vista::before {
   content: '';
   position: absolute;
@@ -764,10 +763,19 @@ kbd {
   margin-right: 2px;
 }
 
-.braco-sub {
+.braco-estado {
   margin-left: auto;
   font-size: 13px;
   color: var(--tinta-2);
+}
+
+.braco-estado[data-movendo='sim'] {
+  color: var(--destaque-texto);
+  font-weight: 600;
+}
+
+.braco[data-limite] .braco-estado {
+  color: var(--destaque-texto);
 }
 
 .braco-corpo {
@@ -850,11 +858,6 @@ kbd {
   color: var(--tinta-2);
 }
 
-.manometro-rotulo {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--tinta-2);
-}
 
 /* Slider vertical de posição alvo */
 .alvo {
@@ -945,9 +948,6 @@ kbd {
   -webkit-tap-highlight-color: transparent;
 }
 
-.btn-motor kbd {
-  margin-left: var(--e-1);
-}
 
 .btn-motor.ativo {
   border-color: var(--destaque);
@@ -983,18 +983,10 @@ kbd {
 .btn-posicao {
   flex-direction: column;
   gap: 0;
-  min-height: 56px;
+  min-height: 48px;
   line-height: 1.1;
 }
 
-.btn-posicao small {
-  font-family: var(--fonte-texto);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--tinta-2);
-  font-variant-numeric: tabular-nums;
-}
 
 .posicoes-editor {
   margin-top: var(--e-3);
@@ -1088,7 +1080,6 @@ kbd {
   margin: 0;
   padding: 10px 12px;
   list-style: none;
-  border: 1px solid var(--linha-fraca);
   border-radius: 2px;
   background: var(--terminal-fundo);
   font-family: var(--fonte-mono);
@@ -1212,7 +1203,7 @@ kbd {
     padding-bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom));
   }
 
-  /* Parar tudo vira a 4ª célula da barra de abas: sempre à mão, em qualquer aba */
+  /* Parar tudo vira a 3ª célula da barra de abas: sempre à mão, em qualquer aba */
   .btn.btn-parar-tudo {
     position: fixed;
     right: 0;
@@ -1220,7 +1211,7 @@ kbd {
     z-index: 21;
     flex-direction: column;
     gap: 2px;
-    width: 25%;
+    width: 33.333%;
     height: calc(var(--altura-abas) + env(safe-area-inset-bottom));
     min-height: 0;
     padding: 0 0 env(safe-area-inset-bottom);
@@ -1310,10 +1301,6 @@ kbd {
     gap: var(--e-4);
   }
 
-  .status-item:nth-child(n + 3) {
-    display: none;
-  }
-
   .status {
     flex-wrap: nowrap;
   }
@@ -1370,9 +1357,6 @@ kbd {
     font-size: 16px;
   }
 
-  .manometro-rotulo {
-    display: none;
-  }
 
   .alvo-slider {
     height: 112px;
@@ -1400,36 +1384,38 @@ kbd {
     display: none;
   }
 
-  /* Modelo 3D ocupa a tela toda da aba */
-  .cena-vista {
-    flex: none;
-    height: calc(100dvh - 250px);
-    min-height: 320px;
+  /* Modelo 3D vira uma miniatura no topo da aba Controle: só para olhar,
+     sem girar com o dedo (não atrapalha a rolagem da página) */
+  .cena {
+    order: -2;
   }
 
-  .dica {
+  .cena-cabecalho,
+  .cena-rodape {
     display: none;
   }
 
-  .cena-rodape {
-    justify-content: flex-end;
+  .cena-vista {
+    flex: none;
+    height: 170px;
+    min-height: 0;
+    margin: 4px 4px 0;
+  }
+
+  #cena3d {
+    pointer-events: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   /* Seções por aba */
-  [data-aba='controle'] .cena,
   [data-aba='controle'] .ferramentas,
-  [data-aba='cena'] .controle > :not(.status),
   [data-aba='ferramentas'] .cena,
   [data-aba='ferramentas'] .bracos {
     display: none;
   }
 
-  [data-aba='cena'] .controle {
-    display: contents;
-  }
-
   /* Fora da aba Controle, o status some mas o Parar tudo (fixo, dentro dele) continua visível */
-  [data-aba='cena'] .status,
   [data-aba='ferramentas'] .status {
     position: absolute;
     width: 0;
@@ -1438,11 +1424,8 @@ kbd {
     border: 0;
   }
 
-  [data-aba='cena'] .status::before,
   [data-aba='ferramentas'] .status::before,
-  [data-aba='cena'] .status-lista,
   [data-aba='ferramentas'] .status-lista,
-  [data-aba='cena'] #btn-centralizar,
   [data-aba='ferramentas'] #btn-centralizar {
     display: none;
   }
@@ -1454,8 +1437,8 @@ kbd {
     bottom: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding-right: 25%;
+    grid-template-columns: repeat(2, 1fr);
+    padding-right: 33.333%;
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--linha);
     background: var(--fundo);
@@ -1506,9 +1489,6 @@ kbd {
     display: none;
   }
 
-  .braco-sub {
-    display: none;
-  }
 }
 
 /* Telas de toque não têm teclado físico: esconde atalhos */
